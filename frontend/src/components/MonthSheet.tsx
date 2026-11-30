@@ -5,7 +5,7 @@ import { Download, PencilLine } from "lucide-react";
 import { dayRequestLabels, requestTimeText, type DayRow, type MonthReport, type WeekRow } from "@/lib/api";
 import { downloadCsv, fmtDate, fmtDuration, fmtTime, todayIST } from "@/lib/format";
 import { fmtMinutes } from "@/lib/shift";
-import { deducted, fmtDays, waivedNote, workedDays, workedHint } from "@/lib/workdays";
+import { deducted, fmtDays, workedDays, workedHint } from "@/lib/workdays";
 import { currentWeek, weekProgress } from "@/lib/weeks";
 import { DayStatusBadge, Tag } from "./Badges";
 import Card from "./Card";
@@ -286,9 +286,7 @@ export default function MonthSheet({
           label="Days deducted"
           value={deducted(summary)}
           hint={
-            summary.hoursCovered
-              ? waivedNote(summary)
-              : deducted(summary)
+            deducted(summary)
               ? [
                   summary.absent && `${summary.absent} absent`,
                   summary.latePenaltyDays && `${summary.latePenaltyDays} from lates`,

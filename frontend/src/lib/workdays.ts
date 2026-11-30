@@ -26,9 +26,9 @@ export function workedHint(w: ReturnType<typeof workedDays>) {
 
 type DeductionParts = { absent: number; latePenaltyDays: number; unpaidLeaves: number; hoursCovered?: boolean; hoursTargetMin?: number };
 
-export const deducted = (s: DeductionParts) => (s.hoursCovered ? 0 : s.absent + s.latePenaltyDays + s.unpaidLeaves);
+export const deducted = (s: DeductionParts) => s.absent + s.latePenaltyDays + s.unpaidLeaves;
 
 export const waivedNote = (s: DeductionParts) =>
-  s.hoursCovered ? `Waived: ${fmtDays((s.hoursTargetMin ?? 0) / 60)}h target met (6.5h × working days)` : "";
+  s.hoursCovered ? `6.5h × working days met (${fmtDays((s.hoursTargetMin ?? 0) / 60)}h)` : "";
 
 export const sumDays = (...n: number[]) => Math.round(n.reduce((a, b) => a + b, 0) * 100) / 100;

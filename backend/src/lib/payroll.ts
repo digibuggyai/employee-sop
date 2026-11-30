@@ -33,14 +33,13 @@ export function payFigures(person: Exclude<WorkType, string | null | undefined>,
   const extraHoursMin = extraOfficeMin + extraWfhMin;
   const extraOverLimitMin = days.filter((d) => d.extraMin && !d.extraDay && d.halfDay === "EXTRA_WFH").reduce((sum, d) => sum + d.extraMin!, 0);
   const perDay = EXTRA_HOURS_PER_DAY * 60;
-  const extraHourDays = fullTime ? 0 : Math.floor((extraHoursMin - extraOverLimitMin) / perDay) + Math.floor(extraOverLimitMin / perDay) * 0.5;
+  const extraHourDays = fullTime ? 0 : round2((extraHoursMin - extraOverLimitMin) / perDay + (extraOverLimitMin / perDay) * 0.5);
   const hoursTargetMin = summary.hoursTargetMin;
   const hoursWorkedMin = Math.floor(summary.workedMs / 60000);
   const hoursRule = hoursTargetMin > 0;
   const hoursCovered = summary.hoursCovered;
   const cuts = summary.absent + summary.latePenaltyDays + halfDayCut + unpaidLeaves + pendingLeaves;
-  const wfhOverLimitCut = days.filter((d) => d.halfDay === "EXTRA_WFH").length * 0.5;
-  const waived = hoursCovered ? round2(cuts - wfhOverLimitCut) : 0;
+  const waived = 0;
   const deductions = notEmployed + cuts - waived;
   const payableDays = round2(workingDays - daysLeft - deductions + extraDays + extraHourDays);
   const payPercent = workingDays ? round2((payableDays / workingDays) * 100) : 0;

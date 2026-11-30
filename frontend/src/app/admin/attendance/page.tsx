@@ -196,7 +196,6 @@ export default function AdminAttendancePage() {
                     </td>
                     <td className={`${table.td} tabular-nums ${deducted(r) ? "font-medium text-red-600" : "text-zinc-400"}`}>
                       {deducted(r)}
-                      {r.hoursCovered && <span className="block text-xs font-normal text-emerald-700">Hours met · waived</span>}
                       {deducted(r) > 0 && (
                         <span className="block text-xs font-normal text-zinc-500">
                           {[r.absent && `${r.absent} absent`, r.latePenaltyDays && `${r.latePenaltyDays} lates`, r.unpaidLeaves && `${r.unpaidLeaves} unpaid`].filter(Boolean).join(" · ")}
