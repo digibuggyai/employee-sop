@@ -8,7 +8,7 @@ export function payFigures(person: Exclude<WorkType, string | null | undefined>,
   const fullTime = typeOn(person, days.at(-1)!.date) === "FULL_TIME";
   const working = days.filter((d) => !isOffDay(d.date, person));
   const workingDays = working.length;
-  const notYet = (d: DayRow) => d.date > today || (d.date === today && !d.checkIn);
+  const notYet = (d: DayRow) => d.date > today || (d.date === today && !d.checkIn && d.status !== "LEAVE");
   const passed = days.filter((d) => !notYet(d));
   const daysLeft = working.filter(notYet).length;
   const notEmployed = passed.filter((d) => working.includes(d) && (d.status === "NOT_JOINED" || d.status === "LEFT")).length;
@@ -16,9 +16,8 @@ export function payFigures(person: Exclude<WorkType, string | null | undefined>,
   const leavesNotMadeUp = leavesTaken.filter((d) => !d.leave?.compensatedOn).length;
   const emergencyLeaves = leavesTaken.filter((d) => d.leave?.emergency).length;
   const pendingLeaves = passed.filter((d) => d.status === "LEAVE_PENDING").length;
-  const overBalance = fullTime && summary.leaveBalance !== null && summary.leaveBalance < 0 ? -summary.leaveBalance : 0;
-  const unpaidLeaves = round2(fullTime ? Math.min(leavesNotMadeUp, overBalance) : leavesNotMadeUp);
-  const paidLeaves = round2(leavesNotMadeUp - unpaidLeaves);
+  const unpaidLeaves = round2(summary.unpaidLeaves);
+  const paidLeaves = round2(leavesNotMadeUp + summary.absent - unpaidLeaves);
   const halfDayCut = summary.halfDays * 0.5;
   const workedOn = working.filter((d) => (d.status === "PRESENT" || d.status === "WORKING") && !d.noReport);
   const workedDays = round2(workedOn.length - workedOn.filter((d) => d.halfDay).length * 0.5);
@@ -38,7 +37,7 @@ export function payFigures(person: Exclude<WorkType, string | null | undefined>,
   const hoursWorkedMin = Math.floor(summary.workedMs / 60000);
   const hoursRule = hoursTargetMin > 0;
   const hoursCovered = summary.hoursCovered;
-  const cuts = summary.absent + summary.latePenaltyDays + halfDayCut + unpaidLeaves + pendingLeaves;
+  const cuts = unpaidLeaves + summary.emergencyPenalty + summary.latePenaltyDays + halfDayCut + pendingLeaves;
   const waived = 0;
   const deductions = notEmployed + cuts - waived;
   const payableDays = round2(workingDays - daysLeft - deductions + extraDays + extraHourDays);
@@ -54,6 +53,8 @@ export function payFigures(person: Exclude<WorkType, string | null | undefined>,
     daysLeft,
     notEmployed,
     absent: summary.absent,
+    emergencyCount: summary.emergencyCount,
+    emergencyPenalty: summary.emergencyPenalty,
     latePenaltyDays: summary.latePenaltyDays,
     lateDays: passed.filter((d) => d.lateMin).length,
     lateCounted: summary.lateCounted,

@@ -152,6 +152,8 @@ export type MonthSummary = {
   lateDays: number;
   lateCounted: number;
   unpaidLeaves: number;
+  emergencyCount: number;
+  emergencyPenalty: number;
   leaveBalance: number | null;
   workedMs: number;
   avgMs: number;
@@ -266,6 +268,8 @@ export type PayrollRow = {
   daysLeft: number;
   notEmployed: number;
   absent: number;
+  emergencyCount?: number;
+  emergencyPenalty?: number;
   latePenaltyDays: number;
   lateDays: number;
   shortLeaves: number;

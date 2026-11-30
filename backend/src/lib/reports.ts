@@ -4,7 +4,7 @@ import { holidayList, holidayOn } from "./holidays.js";
 import {
   FREE_SHORT_LEAVES, GRACE_MIN, LATES_PER_ABSENCE, LEAVE_PER_MONTH, LEAVE_POLICY_START, SHORT_LEAVE_MAX_MIN, parseTimings,
   worksSaturdays, typeOn, noTimingRules, type WorkType, SHORT_LEAVE_RULE_FROM, LATE_SHORT_LEAVE_MIN, EARLY_SHORT_LEAVE_MIN, WFH_REPORT_FROM, FORGOT_CHECKOUT_NOTE,
-  INTERN_DAY_MIN, INTERN_HOURS_RULE_FROM, isIntern,
+  INTERN_DAY_MIN, INTERN_HOURS_RULE_FROM, isIntern, FREE_EMERGENCY_PER_MONTH,
 } from "./policy.js";
 import type { Attendance, Break } from "../generated/prisma/client.js";
 
@@ -96,6 +96,8 @@ export type MonthSummary = {
   lateDays: number;
   lateCounted: number;
   unpaidLeaves: number;
+  emergencyCount: number;
+  emergencyPenalty: number;
   leaveBalance: number | null;
   workedMs: number;
   avgMs: number;
@@ -176,7 +178,7 @@ export async function monthReports(userIds: string[], month: string) {
     const summary: MonthSummary = {
       present: 0, inOffice: 0, wfh: 0, wfhAllowance: person?.wfhAllowance ?? 0, halfDays: 0,
       leaves: 0, leavesCompensated: 0, leavesPending: 0, absent: 0, workedMs: 0, avgMs: 0, daysWorked: 0,
-      weeklyHours: person?.weeklyHours ?? null, shortLeaves: 0, latePenaltyDays: 0, lateDays: 0, lateCounted: 0, unpaidLeaves: 0, leaveBalance: null, extraMs: 0, hoursTargetMin: 0, hoursCovered: false,
+      weeklyHours: person?.weeklyHours ?? null, shortLeaves: 0, latePenaltyDays: 0, lateDays: 0, lateCounted: 0, unpaidLeaves: 0, emergencyCount: 0, emergencyPenalty: 0, leaveBalance: null, extraMs: 0, hoursTargetMin: 0, hoursCovered: false,
       remote: person?.employmentType === "REMOTE_INTERN",
     };
 
@@ -359,9 +361,14 @@ export async function monthReports(userIds: string[], month: string) {
       const months = month < from ? 0 : monthsBetween(from, month) + 1;
       const used = leavesUsed.filter((l) => l.userId === userId && dayKey(l.date) >= `${from}-01`).length;
       summary.leaveBalance = person.leaveOpening + months * LEAVE_PER_MONTH - used;
-      const notMadeUp = days.filter((d) => d.status === "LEAVE" && !d.leave?.compensatedOn).length;
-      summary.unpaidLeaves = Math.min(notMadeUp, Math.max(0, -summary.leaveBalance));
+      summary.leaveBalance -= summary.absent;
     }
+    const leavesCut = days.filter((d) => d.status === "LEAVE" && !d.leave?.compensatedOn && d.date <= today);
+    const leaveDaysCut = leavesCut.length + summary.absent;
+    summary.unpaidLeaves =
+      summary.leaveBalance === null ? leaveDaysCut : Math.min(leaveDaysCut, Math.max(0, -summary.leaveBalance));
+    summary.emergencyCount = leavesCut.filter((d) => d.leave?.emergency).length + summary.absent;
+    summary.emergencyPenalty = Math.max(0, summary.emergencyCount - FREE_EMERGENCY_PER_MONTH);
 
     days
       .filter((d) => d.place === "WFH" && !summary.remote && !noTimingRules(person?.employmentType) && !d.extraDay && !d.noReport)

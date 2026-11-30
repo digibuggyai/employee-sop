@@ -198,7 +198,7 @@ export default function AdminAttendancePage() {
                       {deducted(r)}
                       {deducted(r) > 0 && (
                         <span className="block text-xs font-normal text-zinc-500">
-                          {[r.absent && `${r.absent} absent`, r.latePenaltyDays && `${r.latePenaltyDays} lates`, r.unpaidLeaves && `${r.unpaidLeaves} unpaid`].filter(Boolean).join(" · ")}
+                          {[r.emergencyPenalty && `${r.emergencyPenalty} emergency penalty`, r.latePenaltyDays && `${r.latePenaltyDays} lates`, r.unpaidLeaves && `${r.unpaidLeaves} unpaid`].filter(Boolean).join(" · ")}
                         </span>
                       )}
                     </td>

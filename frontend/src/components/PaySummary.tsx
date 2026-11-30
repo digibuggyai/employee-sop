@@ -21,6 +21,8 @@ export type LedgerRow = {
   daysLeft: number;
   notEmployed: number;
   absent: number;
+  emergencyPenalty?: number;
+  emergencyCount?: number;
   latePenaltyDays: number;
   lateDays: number;
   lateCounted: number;
@@ -172,9 +174,9 @@ export default function PaySummary({ rows, title }: { rows: LedgerRow[]; title: 
                         {r.deductions > 0 && (
                           <span className="block max-w-44 text-xs leading-snug whitespace-normal text-zinc-500">
                             {[
-                              r.absent && `${r.absent} absent`,
+                              r.emergencyPenalty && `${r.emergencyPenalty} emergency penalty`,
                               r.latePenaltyDays && `${r.latePenaltyDays} lates`,
-                              r.unpaidLeaves && `${num(r.unpaidLeaves)} unpaid`,
+                              r.unpaidLeaves && `${num(r.unpaidLeaves)} unpaid${r.absent ? ` (incl. ${r.absent} absent)` : ""}`,
                               r.halfDays - r.wfhHalfDays && `${num((r.halfDays - r.wfhHalfDays) / 2)} half days`,
                               r.wfhHalfDays && `${num(r.wfhHalfDays / 2)} WFH over limit`,
                               r.pendingLeaves && `${r.pendingLeaves} pending`,
