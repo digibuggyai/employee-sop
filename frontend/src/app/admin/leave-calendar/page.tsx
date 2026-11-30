@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { sumDays } from "@/lib/workdays";
 import { CalendarOff } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import Card from "@/components/Card";
@@ -82,7 +83,7 @@ export default function LeaveCalendarPage() {
     if (!l) return null;
     const notEmployed = l.workingDays - l.employedDays;
     const wfhHalf = row.counts.WFH_HALF / 2;
-    const extra = l.fullTime ? 0 : l.extraDays + l.extraHourDays;
+    const extra = l.fullTime ? 0 : sumDays(l.extraDays, l.extraHourDays);
     const net = Math.max(0, l.workingDays - notEmployed - row.total - l.latePenaltyDays - wfhHalf + extra);
     const parts = [
       row.total > 0 && `−${fmtDays(row.total)} leave`,

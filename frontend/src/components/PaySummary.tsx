@@ -1,6 +1,7 @@
 "use client";
 
 import { Wallet } from "lucide-react";
+import { sumDays } from "@/lib/workdays";
 import { employmentLabels, type EmploymentType } from "@/lib/api";
 import Avatar from "./Avatar";
 import Card from "./Card";
@@ -70,7 +71,7 @@ export default function PaySummary({ rows, title }: { rows: LedgerRow[]; title: 
                 r.absent ? [`Absent ${r.absent}`, "bg-red-100 text-red-800"] : null,
                 r.lateDays ? [`Late ${r.lateDays}${r.lateCounted ? ` (−${Math.floor(r.lateCounted / 3)})` : ""}`, "bg-orange-100 text-orange-800"] : null,
                 r.shortLeaves ? [`Short leave ${r.shortLeaves}`, "bg-teal-100 text-teal-800"] : null,
-                r.extraDays + r.extraHourDays ? [`Extra +${r.extraDays + r.extraHourDays}`, "bg-emerald-100 text-emerald-800"] : null,
+                sumDays(r.extraDays, r.extraHourDays) ? [`Extra +${sumDays(r.extraDays, r.extraHourDays)}`, "bg-emerald-100 text-emerald-800"] : null,
               ].filter(Boolean) as [string, string][];
               return (
                 <li key={r.userId} className="px-4 py-3">
@@ -185,11 +186,14 @@ export default function PaySummary({ rows, title }: { rows: LedgerRow[]; title: 
                         )}
                       </td>
                       <td className={table.td}>
-                        {cell(r.extraDays + r.extraHourDays, "text-emerald-700")}
+                        {cell(sumDays(r.extraDays, r.extraHourDays), "text-emerald-700")}
                         {!!((r.extraOfficeMin ?? 0) + (r.extraWfhMin ?? 0)) && (
                           <span className="block text-xs whitespace-nowrap text-zinc-500">
                             Office {fmtDuration((r.extraOfficeMin ?? 0) * 60000)} · WFH {fmtDuration((r.extraWfhMin ?? 0) * 60000)}
                           </span>
+                        )}
+                        {!!r.extraOverLimitMin && (
+                          <span className="block text-xs whitespace-nowrap text-amber-700">{fmtDuration(r.extraOverLimitMin * 60000)} on WFH over limit counts half</span>
                         )}
                       </td>
                       {showPay && <td className={`${table.td} font-semibold text-zinc-900 tabular-nums`}>{r.payPercent !== undefined ? `${num(r.payPercent)}%` : ""}</td>}

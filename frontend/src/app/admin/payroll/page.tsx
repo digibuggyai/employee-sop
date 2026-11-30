@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { sumDays } from "@/lib/workdays";
 import { Download, Percent, PencilLine } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { useAuth } from "@/components/AuthProvider";
@@ -69,7 +70,7 @@ export default function PayrollPage() {
         r.deductions,
         r.lateDays,
         r.shortLeaves,
-        r.extraDays + r.extraHourDays,
+        sumDays(r.extraDays, r.extraHourDays),
         r.payableDays,
         r.payPercent,
         r.bonusPercent,
@@ -198,8 +199,8 @@ export default function PayrollPage() {
                           )}
                         </td>
                         <td className={`${table.td} w-56 min-w-44`}>
-                          {r.extraDays + r.extraHourDays ? (
-                            <p className="font-medium text-emerald-700 tabular-nums">+{r.extraDays + r.extraHourDays}</p>
+                          {sumDays(r.extraDays, r.extraHourDays) ? (
+                            <p className="font-medium text-emerald-700 tabular-nums">+{sumDays(r.extraDays, r.extraHourDays)}</p>
                           ) : (
                             <span className="text-zinc-400">—</span>
                           )}
@@ -210,7 +211,11 @@ export default function PayrollPage() {
                               <span className="block">
                                 In-office {fmtDuration((r.extraOfficeMin ?? 0) * 60000)} · WFH {fmtDuration((r.extraWfhMin ?? 0) * 60000)}
                               </span>
-
+                              {!!r.extraOverLimitMin && (
+                                <span className="block text-amber-700">
+                                  {fmtDuration(r.extraOverLimitMin * 60000)} on WFH-over-limit days counts half ({EXTRA_HOURS_PER_DAY}h = ½ day)
+                                </span>
+                              )}
                             </p>
                           )}
                           {(r.paidLeaves > 0 || r.madeUpLeaves > 0) && (

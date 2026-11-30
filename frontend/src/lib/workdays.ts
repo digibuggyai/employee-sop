@@ -30,3 +30,5 @@ export const deducted = (s: DeductionParts) => (s.hoursCovered ? 0 : s.absent + 
 
 export const waivedNote = (s: DeductionParts) =>
   s.hoursCovered ? `Waived: ${fmtDays((s.hoursTargetMin ?? 0) / 60)}h target met (6.5h × working days)` : "";
+
+export const sumDays = (...n: number[]) => Math.round(n.reduce((a, b) => a + b, 0) * 100) / 100;
