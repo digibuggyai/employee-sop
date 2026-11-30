@@ -191,9 +191,6 @@ export default function PaySummary({ rows, title }: { rows: LedgerRow[]; title: 
                             Office {fmtDuration((r.extraOfficeMin ?? 0) * 60000)} · WFH {fmtDuration((r.extraWfhMin ?? 0) * 60000)}
                           </span>
                         )}
-                        {!!r.extraOverLimitMin && (
-                          <span className="block text-xs whitespace-nowrap text-amber-700">{fmtDuration(r.extraOverLimitMin * 60000)} on WFH over limit counts half</span>
-                        )}
                       </td>
                       {showPay && <td className={`${table.td} font-semibold text-zinc-900 tabular-nums`}>{r.payPercent !== undefined ? `${num(r.payPercent)}%` : ""}</td>}
                     </tr>

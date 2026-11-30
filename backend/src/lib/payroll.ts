@@ -26,14 +26,24 @@ export function payFigures(person: Exclude<WorkType, string | null | undefined>,
   const employedDays = employed.length;
   const employedLeft = employed.filter(notYet).length;
   const offDaysWorked = days.filter((d) => d.checkIn && !d.noReport && isOffDay(d.date, person)).length;
-  const extraDays = fullTime ? 0 : days.filter((d) => d.extraDay).length;
-  const extraOn = (place: string) => days.filter((d) => d.extraMin && !d.extraDay && d.place === place).reduce((sum, d) => sum + d.extraMin!, 0);
+  const perDay = EXTRA_HOURS_PER_DAY * 60;
+  const offDayCredit = { IN_OFFICE: 0, WFH: 0 };
+  const offDayLeftover = { IN_OFFICE: 0, WFH: 0 };
+  for (const d of days.filter((x) => x.extraDay && x.extraMin)) {
+    const place = d.place === "WFH" ? "WFH" : "IN_OFFICE";
+    if (d.extraMin! >= perDay) {
+      offDayCredit[place] += place === "WFH" ? 0.5 : 1;
+      offDayLeftover[place] += d.extraMin! - perDay;
+    } else offDayLeftover[place] += d.extraMin!;
+  }
+  const extraDays = fullTime ? 0 : offDayCredit.IN_OFFICE + offDayCredit.WFH;
+  const extraOn = (place: "IN_OFFICE" | "WFH") =>
+    days.filter((d) => d.extraMin && !d.extraDay && d.place === place).reduce((sum, d) => sum + d.extraMin!, 0) + offDayLeftover[place];
   const extraOfficeMin = extraOn("IN_OFFICE");
   const extraWfhMin = extraOn("WFH");
   const extraHoursMin = extraOfficeMin + extraWfhMin;
   const extraOverLimitMin = days.filter((d) => d.extraMin && !d.extraDay && d.halfDay === "EXTRA_WFH").reduce((sum, d) => sum + d.extraMin!, 0);
-  const perDay = EXTRA_HOURS_PER_DAY * 60;
-  const extraHourDays = fullTime ? 0 : Math.floor((extraHoursMin - extraOverLimitMin) / perDay) + Math.floor(extraOverLimitMin / perDay) * 0.5;
+  const extraHourDays = fullTime ? 0 : round2((extraHoursMin - extraOverLimitMin) / perDay + (extraOverLimitMin / perDay) * 0.5);
   const hoursTargetMin = summary.hoursTargetMin;
   const hoursWorkedMin = Math.floor(summary.workedMs / 60000);
   const hoursRule = hoursTargetMin > 0;
