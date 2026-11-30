@@ -5,6 +5,7 @@ import { requireAuth } from "../lib/auth.js";
 import { toDbDate, todayString } from "../lib/dates.js";
 import { isSunday, monthReports, thisMonth } from "../lib/reports.js";
 import { syncMakeUps } from "../lib/makeups.js";
+import { payFigures } from "../lib/payroll.js";
 import { checkDayChange, dayChangeSchema, toDayChange } from "../lib/attendanceEdit.js";
 import { notifyAdmins } from "../lib/notify.js";
 import { PLAN_MIN_CHARS, REPORT_MIN_CHARS, isIntern, noTimingRules } from "../lib/policy.js";
@@ -34,7 +35,13 @@ router.get("/today", async (req, res) => {
 router.get("/month", async (req, res) => {
   const month = z.string().regex(/^\d{4}-\d{2}$/).catch(thisMonth()).parse(req.query.month);
   const report = (await monthReports([req.user!.id], month)).get(req.user!.id)!;
-  res.json({ month, ...report });
+  const pay = payFigures(req.user!, report, todayString());
+  const bonus = await prisma.payBonus.findUnique({ where: { userId_month: { userId: req.user!.id, month } } });
+  res.json({
+    month,
+    ...report,
+    pay: { payPercent: pay.payPercent, payableDays: pay.payableDays, workingDays: pay.workingDays, daysLeft: pay.daysLeft, bonusPercent: bonus?.percent ?? 0, bonusNote: bonus?.note ?? null },
+  });
 });
 
 const needsPlan = (user: { employmentType: string }, place: string) => place === "WFH" && isIntern(user.employmentType);

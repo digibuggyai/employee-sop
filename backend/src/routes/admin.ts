@@ -189,11 +189,12 @@ router.get("/attendance/month", async (req, res) => {
   if (!user) return res.status(404).json({ error: "Employee not found" });
   const report = (await monthReports([userId], month)).get(userId)!;
   const pay = req.user!.role === "SUPER_ADMIN" ? payFigures(user, report, todayString()) : null;
+  const bonus = pay ? await prisma.payBonus.findUnique({ where: { userId_month: { userId, month } } }) : null;
   res.json({
     month,
     user: { id: user.id, name: user.name },
     ...report,
-    ...(pay && { pay: { payPercent: pay.payPercent, payableDays: pay.payableDays, workingDays: pay.workingDays, daysLeft: pay.daysLeft } }),
+    ...(pay && { pay: { payPercent: pay.payPercent, payableDays: pay.payableDays, workingDays: pay.workingDays, daysLeft: pay.daysLeft, bonusPercent: bonus?.percent ?? 0, bonusNote: bonus?.note ?? null } }),
   });
 });
 

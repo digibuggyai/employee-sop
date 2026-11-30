@@ -166,7 +166,7 @@ export type MonthReport = {
   days: DayRow[];
   summary: MonthSummary;
   weeks: WeekRow[];
-  pay?: { payPercent: number; payableDays: number; workingDays: number; daysLeft: number } | null;
+  pay?: { payPercent: number; payableDays: number; workingDays: number; daysLeft: number; bonusPercent?: number; bonusNote?: string | null } | null;
 };
 
 export type UserBrief = Pick<User, "id" | "name" | "designation" | "employmentType" | "team" | "photoUpdatedAt"> &

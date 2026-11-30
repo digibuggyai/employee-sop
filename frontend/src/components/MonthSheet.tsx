@@ -149,6 +149,7 @@ export default function MonthSheet({
     (d) => d.status !== "WEEKEND" && d.status !== "HOLIDAY" && d.status !== "NOT_JOINED" && d.status !== "LEFT" && !d.extraDay && !d.compensates,
   );
   const workedOn = (place: "IN_OFFICE" | "WFH") => working.filter((d) => (d.status === "PRESENT" || d.status === "WORKING") && d.place === place).length;
+  const halfDayCount = working.filter((d) => d.halfDay && d.halfDay !== "EXTRA_WFH").length;
   const dayParts: [string, number, string][] = [
     ["In-office", workedOn("IN_OFFICE"), "bg-emerald-500"],
     ["WFH", workedOn("WFH"), "bg-sky-500"],
@@ -197,37 +198,33 @@ export default function MonthSheet({
     <div className="space-y-4 md:space-y-6">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4 xl:grid-cols-5">
         <section className="glass col-span-2 rounded-lg p-3.5 sm:p-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-[13px] font-medium text-zinc-500">Days worked</p>
-              <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">
+              <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
                 {fmtDays(daysWorked.worked)}
-                <span className="text-base font-medium text-zinc-400"> / {workingDays}</span>
+                <span className="text-base font-medium text-zinc-400"> of {workingDays} working days</span>
               </p>
-              <p className="text-xs text-zinc-500">half days as ½, incl. extra</p>
-            </div>
-            <div>
-              <p className="text-[13px] font-medium text-zinc-500">Days present</p>
-              <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">{summary.present}</p>
-              <p className="text-xs text-zinc-500">every check-in, half days as 1</p>
-            </div>
-            <div>
-              <p className="text-[13px] font-medium text-zinc-500">Working days</p>
-              <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">{workingDays}</p>
-              <p className="text-xs text-zinc-500">{daysLeft ? `${workingDays - daysLeft} so far` : "this month"}</p>
             </div>
             {report.pay && (
-              <div>
+              <div className="text-right">
                 <p className="text-[13px] font-medium text-zinc-500">Pay</p>
-                <p className="mt-1 text-xl font-semibold tracking-tight text-brand-700 tabular-nums sm:text-2xl">{report.pay.payPercent}%</p>
+                <p className="mt-1 text-2xl font-semibold tracking-tight text-brand-700 tabular-nums">
+                  {Math.round((report.pay.payPercent + (report.pay.bonusPercent ?? 0)) * 100) / 100}%
+                </p>
                 <p className="text-xs text-zinc-500">
                   {report.pay.payableDays} of {report.pay.workingDays} days{report.pay.daysLeft ? " so far" : ""}
                 </p>
+                {!!report.pay.bonusPercent && (
+                  <p className="text-xs text-emerald-700">
+                    incl. +{report.pay.bonusPercent}%{report.pay.bonusNote ? ` ${report.pay.bonusNote}` : " bonus"}
+                  </p>
+                )}
               </div>
             )}
           </div>
           <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-zinc-100 pt-3 text-xs text-zinc-500">
-            {dayParts
+            {[...dayParts, ["Half days (count ½)", halfDayCount, "bg-orange-400"] as [string, number, string], ["WFH over limit (count ½)", extraWfh, "bg-sky-300"] as [string, number, string]]
               .filter(([, n]) => n > 0)
               .map(([label, n, dot]) => (
                 <span key={label} className="inline-flex items-center gap-1.5">
