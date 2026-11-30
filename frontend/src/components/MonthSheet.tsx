@@ -5,7 +5,7 @@ import { Download, PencilLine } from "lucide-react";
 import { dayRequestLabels, requestTimeText, type DayRow, type MonthReport, type WeekRow } from "@/lib/api";
 import { downloadCsv, fmtDate, fmtDuration, fmtTime, todayIST } from "@/lib/format";
 import { fmtMinutes } from "@/lib/shift";
-import { deducted, deductionLines, fmtDays, workedDays, workedHint } from "@/lib/workdays";
+import { deducted, deductionLines, fmtDays, workedDays } from "@/lib/workdays";
 import { currentWeek, weekProgress } from "@/lib/weeks";
 import { DayStatusBadge, Tag } from "./Badges";
 import Card from "./Card";
@@ -196,40 +196,58 @@ export default function MonthSheet({
   return (
     <div className="space-y-4 md:space-y-6">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4 xl:grid-cols-5">
-        <Stat
-          label="Days worked"
-          value={
-            <>
-              {fmtDays(daysWorked.worked)}
-              <span className="text-base font-medium text-zinc-400"> / {daysWorked.official}</span>
-            </>
-          }
-          hint={workedHint(daysWorked) || undefined}
-        />
+        <section className="glass col-span-2 rounded-lg p-3.5 sm:p-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div>
+              <p className="text-[13px] font-medium text-zinc-500">Days worked</p>
+              <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">
+                {fmtDays(daysWorked.worked)}
+                <span className="text-base font-medium text-zinc-400"> / {workingDays}</span>
+              </p>
+              <p className="text-xs text-zinc-500">half days as ½, incl. extra</p>
+            </div>
+            <div>
+              <p className="text-[13px] font-medium text-zinc-500">Days present</p>
+              <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">{summary.present}</p>
+              <p className="text-xs text-zinc-500">every check-in, half days as 1</p>
+            </div>
+            <div>
+              <p className="text-[13px] font-medium text-zinc-500">Working days</p>
+              <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">{workingDays}</p>
+              <p className="text-xs text-zinc-500">{daysLeft ? `${workingDays - daysLeft} so far` : "this month"}</p>
+            </div>
+            {report.pay && (
+              <div>
+                <p className="text-[13px] font-medium text-zinc-500">Pay</p>
+                <p className="mt-1 text-xl font-semibold tracking-tight text-brand-700 tabular-nums sm:text-2xl">{report.pay.payPercent}%</p>
+                <p className="text-xs text-zinc-500">
+                  {report.pay.payableDays} of {report.pay.workingDays} days{report.pay.daysLeft ? " so far" : ""}
+                </p>
+              </div>
+            )}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-zinc-100 pt-3 text-xs text-zinc-500">
+            {dayParts
+              .filter(([, n]) => n > 0)
+              .map(([label, n, dot]) => (
+                <span key={label} className="inline-flex items-center gap-1.5">
+                  <span className={`size-1.5 shrink-0 rounded-full ${dot}`} />
+                  <span className="font-medium text-zinc-700 tabular-nums">{n}</span> {label}
+                </span>
+              ))}
+            {daysLeft > 0 && (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-1.5 shrink-0 rounded-full bg-zinc-300" />
+                <span className="font-medium text-zinc-700 tabular-nums">{daysLeft}</span> to go
+              </span>
+            )}
+          </div>
+        </section>
         <Stat
           label={thisWeek ? "This week" : "Avg per week"}
           value={fmtDuration(weekMs)}
           hint={weekHint}
           emphasis={!thisWeek && summary.weeklyHours && weekMs < summary.weeklyHours * 3_600_000 ? "warning" : undefined}
-        />
-        <Stat
-          label="Days present"
-          value={summary.present}
-          hint={
-            <>
-              <span className="flex flex-wrap gap-x-2.5 gap-y-0.5">
-                <span className="inline-flex items-center gap-1">
-                  <span className="size-1.5 rounded-full bg-emerald-500" />
-                  <span className="font-medium text-zinc-700 tabular-nums">{summary.inOffice}</span> in-office
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="size-1.5 rounded-full bg-sky-500" />
-                  <span className="font-medium text-zinc-700 tabular-nums">{summary.wfh}</span> WFH
-                </span>
-              </span>
-              <span className="mt-0.5 block">Every day you checked in, half days count as 1</span>
-            </>
-          }
         />
         <Stat
           label="WFH used"
@@ -255,28 +273,6 @@ export default function MonthSheet({
           value={emergencyLeaves}
           hint={summary.leaves ? `of ${summary.leaves} leave${summary.leaves === 1 ? "" : "s"}` : "None taken"}
           emphasis={emergencyLeaves ? "warning" : undefined}
-        />
-        <Stat
-          label="Total days"
-          value={workingDays}
-          hint={
-            <span className="mt-1 block space-y-0.5">
-              {dayParts
-                .filter(([, n]) => n > 0)
-                .map(([label, n, dot]) => (
-                  <span key={label} className="flex items-center gap-1.5">
-                    <span className={`size-1.5 shrink-0 rounded-full ${dot}`} />
-                    <span className="font-medium text-zinc-700 tabular-nums">{n}</span> {label}
-                  </span>
-                ))}
-              {daysLeft > 0 && (
-                <span className="flex items-center gap-1.5">
-                  <span className="size-1.5 shrink-0 rounded-full bg-zinc-300" />
-                  <span className="font-medium text-zinc-700 tabular-nums">{daysLeft}</span> to go
-                </span>
-              )}
-            </span>
-          }
         />
         <Stat
           label="Late"

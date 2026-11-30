@@ -185,10 +185,16 @@ router.get("/attendance/summary", async (req, res) => {
 router.get("/attendance/month", async (req, res) => {
   const month = monthParam.parse(req.query.month);
   const userId = String(req.query.userId ?? "");
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, employmentType: true, fullTimeFrom: true, sixDayWeek: true } });
   if (!user) return res.status(404).json({ error: "Employee not found" });
   const report = (await monthReports([userId], month)).get(userId)!;
-  res.json({ month, user, ...report });
+  const pay = req.user!.role === "SUPER_ADMIN" ? payFigures(user, report, todayString()) : null;
+  res.json({
+    month,
+    user: { id: user.id, name: user.name },
+    ...report,
+    ...(pay && { pay: { payPercent: pay.payPercent, payableDays: pay.payableDays, workingDays: pay.workingDays, daysLeft: pay.daysLeft } }),
+  });
 });
 
 router.get("/weekly-reports", async (req, res) => {

@@ -159,7 +159,13 @@ export type MonthSummary = {
 
 export type WeekRow = { from: string; to: string; workedMs: number };
 
-export type MonthReport = { month: string; days: DayRow[]; summary: MonthSummary; weeks: WeekRow[] };
+export type MonthReport = {
+  month: string;
+  days: DayRow[];
+  summary: MonthSummary;
+  weeks: WeekRow[];
+  pay?: { payPercent: number; payableDays: number; workingDays: number; daysLeft: number } | null;
+};
 
 export type UserBrief = Pick<User, "id" | "name" | "designation" | "employmentType" | "team" | "photoUpdatedAt"> &
   Partial<Pick<User, "active" | "leftOn">>;
