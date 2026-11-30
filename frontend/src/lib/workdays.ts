@@ -1,4 +1,4 @@
-import type { DayRow } from "./api";
+import type { DayRow, MonthSummary } from "./api";
 import { todayIST } from "./format";
 
 export function workedDays(days: DayRow[]) {
@@ -16,6 +16,7 @@ export const fmtDays = (n: number) => (Number.isInteger(n) ? String(n) : n.toFix
 
 export function workedHint(w: ReturnType<typeof workedDays>) {
   return [
+    "half days count as ½",
     w.extra > 0 && `incl. ${w.extra} extra`,
     w.toGo > 0 && `${w.toGo} to go`,
     w.wfhCut > 0 && `−${fmtDays(w.wfhCut)} for WFH over limit`,
@@ -24,11 +25,30 @@ export function workedHint(w: ReturnType<typeof workedDays>) {
     .join(" · ");
 }
 
-type DeductionParts = { absent: number; latePenaltyDays: number; unpaidLeaves: number; hoursCovered?: boolean; hoursTargetMin?: number };
+type DeductionParts = { absent: number; latePenaltyDays: number; unpaidLeaves: number; halfDays: number; leavesPending: number; hoursCovered?: boolean; hoursTargetMin?: number };
 
-export const deducted = (s: DeductionParts) => s.absent + s.latePenaltyDays + s.unpaidLeaves;
+export const deducted = (s: DeductionParts) => Math.round((s.absent + s.latePenaltyDays + s.unpaidLeaves + s.halfDays * 0.5 + s.leavesPending) * 100) / 100;
 
 export const waivedNote = (s: DeductionParts) =>
   s.hoursCovered ? `6.5h × working days met (${fmtDays((s.hoursTargetMin ?? 0) / 60)}h)` : "";
 
 export const sumDays = (...n: number[]) => Math.round(n.reduce((a, b) => a + b, 0) * 100) / 100;
+
+export function deductionLines(summary: MonthSummary, days: DayRow[]) {
+  const plain = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
+  const wfhOver = days.filter((d) => d.halfDay === "EXTRA_WFH").length;
+  const otherHalves = summary.halfDays - wfhOver;
+  const leavesCut = days.filter((d) => d.status === "LEAVE" && !d.leave?.compensatedOn);
+  const emergency = leavesCut.filter((d) => d.leave?.emergency).length;
+  const paid = Math.max(0, leavesCut.length - summary.unpaidLeaves);
+  return [
+    summary.absent > 0 && `−${summary.absent} absent (no check-in or leave)`,
+    summary.latePenaltyDays > 0 &&
+      `−${summary.latePenaltyDays} lates (${summary.lateCounted || summary.shortLeaves} ${summary.lateCounted ? "late days" : "short leaves"}, 3 = 1 day)`,
+    otherHalves > 0 && `−${plain(otherHalves * 0.5)} half days (${otherHalves} × ½)`,
+    wfhOver > 0 && `−${plain(wfhOver * 0.5)} WFH over limit (${wfhOver} × ½)`,
+    summary.unpaidLeaves > 0 &&
+      `−${plain(summary.unpaidLeaves)} unpaid leave (${emergency} emergency + ${leavesCut.length - emergency} other${paid ? `, ${plain(paid)} paid from balance` : ""})`,
+    summary.leavesPending > 0 && `−${summary.leavesPending} leave pending approval`,
+  ].filter(Boolean) as string[];
+}

@@ -5,7 +5,7 @@ import { Download, PencilLine } from "lucide-react";
 import { dayRequestLabels, requestTimeText, type DayRow, type MonthReport, type WeekRow } from "@/lib/api";
 import { downloadCsv, fmtDate, fmtDuration, fmtTime, todayIST } from "@/lib/format";
 import { fmtMinutes } from "@/lib/shift";
-import { deducted, fmtDays, workedDays, workedHint } from "@/lib/workdays";
+import { deducted, deductionLines, fmtDays, workedDays, workedHint } from "@/lib/workdays";
 import { currentWeek, weekProgress } from "@/lib/weeks";
 import { DayStatusBadge, Tag } from "./Badges";
 import Card from "./Card";
@@ -144,6 +144,7 @@ export default function MonthSheet({
   const extraDays = days.filter((d) => d.extraDay).length;
   const daysWorked = workedDays(days);
   const emergencyLeaves = days.filter((d) => d.status === "LEAVE" && d.leave?.emergency).length;
+  const cutLines = deductionLines(summary, days);
   const working = days.filter((d) => d.status !== "WEEKEND" && d.status !== "HOLIDAY" && d.status !== "NOT_JOINED" && d.status !== "LEFT");
   const workingDays = working.length;
   const daysLeft = working.filter((d) => d.date > today || (d.date === today && !d.checkIn)).length;
@@ -216,7 +217,7 @@ export default function MonthSheet({
                   <span className="font-medium text-zinc-700 tabular-nums">{summary.wfh}</span> WFH
                 </span>
               </span>
-              {summary.halfDays > 0 && <span className="mt-0.5 block">{summary.daysWorked} counting half days</span>}
+              <span className="mt-0.5 block">Every day you checked in, half days count as 1</span>
             </>
           }
         />
@@ -286,15 +287,17 @@ export default function MonthSheet({
           label="Days deducted"
           value={deducted(summary)}
           hint={
-            deducted(summary)
-              ? [
-                  summary.absent && `${summary.absent} absent`,
-                  summary.latePenaltyDays && `${summary.latePenaltyDays} from lates`,
-                  summary.unpaidLeaves && `${summary.unpaidLeaves} unpaid leave`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")
-              : "Absent without leave, lates or leave beyond balance"
+            cutLines.length ? (
+              <span className="mt-1 block space-y-0.5">
+                {cutLines.map((l) => (
+                  <span key={l} className="block">
+                    {l}
+                  </span>
+                ))}
+              </span>
+            ) : (
+              "Nothing deducted"
+            )
           }
           emphasis={deducted(summary) ? "danger" : undefined}
         />

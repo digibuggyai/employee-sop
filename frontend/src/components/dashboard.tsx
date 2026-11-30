@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ListTodo, Plus, ReceiptIndianRupee } from "lucide-react";
 import { api, type MonthReport, type Reimbursement, type Task } from "@/lib/api";
 import { fmtDuration, fmtRupees, monthLabel, thisMonthIST, todayIST } from "@/lib/format";
-import { fmtDays, workedDays, workedHint } from "@/lib/workdays";
+import { deducted, deductionLines, fmtDays, workedDays, workedHint } from "@/lib/workdays";
 import { sumPaise } from "@/lib/reimbursements";
 import { useNow } from "@/lib/useNow";
 import { currentWeek, weekProgress } from "@/lib/weeks";
@@ -47,7 +47,8 @@ export function MonthAtGlance() {
   const worked = report ? workedDays(report.days) : null;
   const extraWfh = report?.days.filter((d) => d.halfDay === "EXTRA_WFH").length ?? 0;
   const week = report && currentWeek(report.weeks, todayIST());
-  const rows: [string, React.ReactNode, string?][] = s
+  const cuts = report ? deductionLines(report.summary, report.days) : [];
+  const rows: [string, React.ReactNode, React.ReactNode?][] = s
     ? [
         [
           "Days worked",
@@ -59,7 +60,7 @@ export function MonthAtGlance() {
           fmtDuration(week?.workedMs),
           s.weeklyHours && week ? `of ${s.weeklyHours}h · ${weekProgress(week, s.weeklyHours, todayIST())!.text.toLowerCase()}` : undefined,
         ],
-        ["Days present", s.present, `${s.inOffice} in-office · ${s.wfh} WFH${s.halfDays ? ` · ${s.daysWorked} with half days` : ""}`],
+        ["Days present", s.present, `${s.inOffice} in-office · ${s.wfh} WFH · every day checked in, half days count as 1`],
         [
           "WFH used",
           <span key="wfh" className={!s.remote && s.wfh > s.wfhAllowance ? "text-red-600" : undefined}>
@@ -68,6 +69,23 @@ export function MonthAtGlance() {
           s.remote ? "Remote: counts in full" : extraWfh ? `${extraWfh} counted as half day` : undefined,
         ],
         ["Leaves", s.leaves, s.leaves ? `${s.leavesCompensated} made up` : undefined],
+        [
+          "Days deducted",
+          <span key="cut" className={cuts.length ? "text-red-600" : undefined}>
+            {deducted(s) ? `−${deducted(s)}` : "0"}
+          </span>,
+          cuts.length ? (
+            <span className="block space-y-0.5">
+              {cuts.map((l) => (
+                <span key={l} className="block">
+                  {l}
+                </span>
+              ))}
+            </span>
+          ) : (
+            "Nothing deducted"
+          ),
+        ],
       ]
     : [];
 
