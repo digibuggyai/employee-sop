@@ -145,7 +145,17 @@ export default function MonthSheet({
   const daysWorked = workedDays(days);
   const emergencyLeaves = days.filter((d) => d.status === "LEAVE" && d.leave?.emergency).length;
   const cutLines = deductionLines(summary, days);
-  const working = days.filter((d) => d.status !== "WEEKEND" && d.status !== "HOLIDAY" && d.status !== "NOT_JOINED" && d.status !== "LEFT");
+  const working = days.filter(
+    (d) => d.status !== "WEEKEND" && d.status !== "HOLIDAY" && d.status !== "NOT_JOINED" && d.status !== "LEFT" && !d.extraDay && !d.compensates,
+  );
+  const workedOn = (place: "IN_OFFICE" | "WFH") => working.filter((d) => (d.status === "PRESENT" || d.status === "WORKING") && d.place === place).length;
+  const dayParts: [string, number, string][] = [
+    ["In-office", workedOn("IN_OFFICE"), "bg-emerald-500"],
+    ["WFH", workedOn("WFH"), "bg-sky-500"],
+    ["Leave", working.filter((d) => d.status === "LEAVE" || d.status === "LEAVE_PENDING").length, "bg-amber-500"],
+    ["Absent", working.filter((d) => d.status === "ABSENT").length, "bg-red-500"],
+    ["Extra (off day worked)", days.filter((d) => (d.extraDay || d.compensates) && d.checkIn && d.status !== "ABSENT").length, "bg-violet-500"],
+  ];
   const workingDays = working.length;
   const daysLeft = working.filter((d) => d.date > today || (d.date === today && !d.checkIn)).length;
   const extraBy = (place: "IN_OFFICE" | "WFH") => {
@@ -249,7 +259,24 @@ export default function MonthSheet({
         <Stat
           label="Total days"
           value={workingDays}
-          hint={daysLeft ? `${workingDays - daysLeft} so far · ${daysLeft} to go` : "Working days this month"}
+          hint={
+            <span className="mt-1 block space-y-0.5">
+              {dayParts
+                .filter(([, n]) => n > 0)
+                .map(([label, n, dot]) => (
+                  <span key={label} className="flex items-center gap-1.5">
+                    <span className={`size-1.5 shrink-0 rounded-full ${dot}`} />
+                    <span className="font-medium text-zinc-700 tabular-nums">{n}</span> {label}
+                  </span>
+                ))}
+              {daysLeft > 0 && (
+                <span className="flex items-center gap-1.5">
+                  <span className="size-1.5 shrink-0 rounded-full bg-zinc-300" />
+                  <span className="font-medium text-zinc-700 tabular-nums">{daysLeft}</span> to go
+                </span>
+              )}
+            </span>
+          }
         />
         <Stat
           label="Late"
