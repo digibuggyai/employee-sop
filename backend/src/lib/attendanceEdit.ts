@@ -10,6 +10,8 @@ export const dayChangeSchema = z.object({
   checkOut: z.string().regex(/^\d{2}:\d{2}$/, "Use HH:MM for the out time").nullable().optional(),
   note: z.string().trim().max(300).nullable().optional(),
   halfDay: z.boolean().optional(),
+  plan: z.string().trim().max(5000).nullable().optional(),
+  report: z.string().trim().max(5000).nullable().optional(),
 });
 export const adminDayChangeSchema = dayChangeSchema.extend({ wfhFullDay: z.boolean().optional() });
 export type DayChangeInput = z.infer<typeof dayChangeSchema> & { wfhFullDay?: boolean };
@@ -21,6 +23,8 @@ export type DayChange = {
   note?: string | null;
   halfDay?: boolean;
   wfhFullDay?: boolean;
+  plan?: string | null;
+  report?: string | null;
 };
 
 export function toDayChange(input: DayChangeInput): DayChange {
@@ -31,6 +35,8 @@ export function toDayChange(input: DayChangeInput): DayChange {
     note: input.note === undefined ? undefined : input.note || null,
     halfDay: input.halfDay,
     wfhFullDay: input.wfhFullDay,
+    plan: input.plan === undefined ? undefined : input.plan || null,
+    report: input.report === undefined ? undefined : input.report || null,
   };
 }
 
@@ -61,7 +67,7 @@ export async function applyDayChange(userId: string, date: string, change: DayCh
   const saved = (await prisma.attendance.findUnique({ where: key }))
     ? await prisma.attendance.update({ where: key, data })
     : await prisma.attendance.create({
-        data: { userId, date: toDbDate(date), place: change.place!, checkIn: change.checkIn!, checkOut: change.checkOut ?? null, note: change.note ?? null, halfDay: change.halfDay ?? false, wfhFullDay: change.wfhFullDay ?? false },
+        data: { userId, date: toDbDate(date), place: change.place!, checkIn: change.checkIn!, checkOut: change.checkOut ?? null, note: change.note ?? null, halfDay: change.halfDay ?? false, wfhFullDay: change.wfhFullDay ?? false, plan: change.plan ?? null, report: change.report ?? null },
       });
   await syncMakeUps(userId);
   return saved;

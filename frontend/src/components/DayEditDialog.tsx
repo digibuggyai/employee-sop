@@ -73,6 +73,8 @@ function DayForm({
     note: day.note ?? "",
     halfDay: day.halfDay === "MARKED",
     wfhFullDay: !!day.wfhFullDay,
+    plan: day.plan ?? "",
+    report: day.report ?? "",
   };
   const [form, setForm] = useState({ ...original, reason: "" });
   const [error, setError] = useState("");
@@ -86,13 +88,15 @@ function DayForm({
     e.preventDefault();
     setError("");
 
-    const changed = (k: "place" | "checkIn" | "checkOut" | "note" | "halfDay" | "wfhFullDay") => !hasRecord || form[k] !== original[k];
+    const changed = (k: "place" | "checkIn" | "checkOut" | "note" | "halfDay" | "wfhFullDay" | "plan" | "report") => !hasRecord || form[k] !== original[k];
     const body: Record<string, string | boolean | null> = { date: day.date };
     if (changed("place")) body.place = form.place;
     if (changed("checkIn") && form.checkIn) body.checkIn = form.checkIn;
     if (changed("checkOut") && (form.checkOut || hasRecord)) body.checkOut = form.checkOut || null;
     if (changed("note")) body.note = form.note || null;
     if (changed("halfDay")) body.halfDay = form.halfDay;
+    if (form.plan.trim() !== original.plan.trim() && (hasRecord || form.plan.trim())) body.plan = form.plan.trim() || null;
+    if (form.report.trim() !== original.report.trim() && (hasRecord || form.report.trim())) body.report = form.report.trim() || null;
     if (mode === "admin" && form.place === "WFH" && changed("wfhFullDay")) body.wfhFullDay = form.wfhFullDay;
     if (Object.keys(body).length === 1) return setError("Nothing has changed yet");
 
@@ -157,6 +161,14 @@ function DayForm({
       <Field label="Note" hint="Optional, e.g. 'Client visit'">
         <input value={form.note} onChange={set("note")} maxLength={300} className={inputClass} />
       </Field>
+      <div className="space-y-3">
+        <Field label="Plan" hint="What was planned for the day">
+          <textarea rows={4} value={form.plan} onChange={set("plan")} maxLength={5000} className={inputClass} placeholder="1. ...  2. ..." />
+        </Field>
+        <Field label="Report" hint="What got done">
+          <textarea rows={4} value={form.report} onChange={set("report")} maxLength={5000} className={inputClass} placeholder="Tasks finished, progress, blockers" />
+        </Field>
+      </div>
       <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 p-3">
         <input
           type="checkbox"

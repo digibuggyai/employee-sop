@@ -544,7 +544,7 @@ router.get("/corrections", async (req, res) => {
   res.json(
     corrections.map((c) => {
       const a = find(c.userId, c.date);
-      return { ...c, current: a && { place: a.place, checkIn: a.checkIn, checkOut: a.checkOut, note: a.note, halfDay: a.halfDay } };
+      return { ...c, current: a && { place: a.place, checkIn: a.checkIn, checkOut: a.checkOut, note: a.note, halfDay: a.halfDay, plan: a.plan, report: a.report } };
     }),
   );
 });
@@ -565,6 +565,8 @@ router.patch("/corrections/:id", async (req, res) => {
       checkOut: c.checkOut ?? undefined,
       note: c.note ?? undefined,
       halfDay: c.halfDay ?? undefined,
+      plan: c.plan ?? undefined,
+      report: c.report ?? undefined,
     };
     const problem = await checkDayChange(c.userId, date, change);
     if (problem) return res.status(400).json({ error: `Can't apply this request: ${problem}` });

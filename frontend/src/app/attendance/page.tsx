@@ -73,7 +73,6 @@ export default function AttendancePage() {
             editLabel="Request a change"
             onSendReport={setReportFor}
             canEditReports={!previewing}
-            onReportsChanged={reload}
           />
         )}
         {requests.length > 0 && <MyRequests requests={requests} onChanged={reload} />}
@@ -105,6 +104,8 @@ function describe(c: Correction) {
     c.checkIn && `In ${fmtTime(c.checkIn)}`,
     c.checkOut && `Out ${fmtTime(c.checkOut)}`,
     c.note && `Note: ${c.note}`,
+    c.plan && "Plan updated",
+    c.report && "Report updated",
   ]
     .filter(Boolean)
     .join(" · ");

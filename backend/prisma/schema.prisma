@@ -203,6 +203,8 @@ model AttendanceCorrection {
   checkOut DateTime?
   note     String?
   halfDay  Boolean?
+  plan     String?
+  report   String?
   reason   String
 
   status       RequestStatus @default(PENDING)

@@ -323,13 +323,15 @@ export type Correction = {
   checkOut: string | null;
   note: string | null;
   halfDay: boolean | null;
+  plan?: string | null;
+  report?: string | null;
   reason: string;
   status: RequestStatus;
   reviewedBy: { id: string; name: string } | null;
   reviewedAt: string | null;
   createdAt: string;
   user?: { id: string; name: string; photoUpdatedAt?: string | null };
-  current?: { place: Place; checkIn: string; checkOut: string | null; note: string | null; halfDay: boolean } | null;
+  current?: { place: Place; checkIn: string; checkOut: string | null; note: string | null; halfDay: boolean; plan?: string | null; report?: string | null } | null;
 };
 
 export type PendingCounts = {

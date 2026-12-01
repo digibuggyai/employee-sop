@@ -98,7 +98,6 @@ export default function MonthSheet({
   canExport = false,
   onSendReport,
   canEditReports = false,
-  onReportsChanged,
 }: {
   report: MonthReport;
   name: string;
@@ -107,7 +106,6 @@ export default function MonthSheet({
   canExport?: boolean;
   onSendReport?: (day: DayRow) => void;
   canEditReports?: boolean;
-  onReportsChanged?: () => void;
 }) {
   const [notesFor, setNotesFor] = useState<DayRow | null>(null);
   const { days, summary, weeks } = report;
@@ -501,7 +499,12 @@ export default function MonthSheet({
           </table>
         </div>
       </Card>
-      <WorkNotesDialog day={notesFor} canRequestEdit={canEditReports} onClose={() => setNotesFor(null)} onSaved={onReportsChanged} />
+      <WorkNotesDialog
+        day={notesFor}
+        editLabel={editLabel}
+        onEdit={onEditDay && (canEditReports || editLabel === "Edit day") ? onEditDay : undefined}
+        onClose={() => setNotesFor(null)}
+      />
     </div>
   );
 }

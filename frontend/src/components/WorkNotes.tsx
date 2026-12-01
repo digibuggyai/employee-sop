@@ -6,9 +6,9 @@ import { api, type DayRow, type MonthReport } from "@/lib/api";
 import { fmtDate, fmtTime, thisMonthIST } from "@/lib/format";
 import { viewAsSnapshot } from "@/lib/viewAs";
 import Card from "./Card";
-import { useToast } from "./Feedback";
+import DayEditDialog from "./DayEditDialog";
 import Modal from "./Modal";
-import { Button, ErrorBox, Field, inputClass } from "./form";
+import { Button } from "./form";
 import { Badge, EmptyState, Skeleton } from "./ui";
 
 const noop = () => () => {};
@@ -18,15 +18,16 @@ const placeName = (d: DayRow) => (d.place === "WFH" ? "WFH" : "In-office");
 
 export function WorkNotesDialog({
   day,
-  canRequestEdit,
+  editLabel,
+  onEdit,
   onClose,
-  onSaved,
 }: {
   day: DayRow | null;
-  canRequestEdit: boolean;
+  editLabel?: string;
+  onEdit?: (day: DayRow) => void;
   onClose: () => void;
-  onSaved?: () => void;
 }) {
+  const pending = day?.pendingChange;
   return (
     <Modal
       open={!!day}
@@ -34,75 +35,36 @@ export function WorkNotesDialog({
       title={day ? `Plan and report · ${fmtDate(day.date)}` : ""}
       description={day?.checkIn ? `${placeName(day)} · ${fmtTime(day.checkIn)} – ${day.checkOut ? fmtTime(day.checkOut) : "now"}` : undefined}
     >
-      {day && <NotesBody key={day.date} day={day} canRequestEdit={canRequestEdit} onClose={onClose} onSaved={onSaved} />}
-    </Modal>
-  );
-}
-
-function NotesBody({ day, canRequestEdit, onClose, onSaved }: { day: DayRow; canRequestEdit: boolean; onClose: () => void; onSaved?: () => void }) {
-  const toast = useToast();
-  const [editing, setEditing] = useState(false);
-  const [text, setText] = useState(day.report ?? "");
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
-  const pending = day.requests?.some((q) => q.kind === "WFH_REPORT" && q.status === "PENDING");
-
-  async function send(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    setSaving(true);
-    try {
-      await api("/api/day-requests", { method: "POST", body: { kind: "WFH_REPORT", date: day.date, reason: text.trim() } });
-      toast.success("Sent to your admin. The report changes once they approve it.");
-      onSaved?.();
-      onClose();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send");
-      setSaving(false);
-    }
-  }
-
-  if (editing) {
-    return (
-      <form onSubmit={send} className="space-y-4">
-        <Field label="Corrected report" hint="Your admin reviews this. The saved report changes only after they approve it.">
-          <textarea required minLength={20} rows={7} value={text} onChange={(e) => setText(e.target.value)} className={inputClass} />
-        </Field>
-        <ErrorBox message={error} />
-        <div className="flex justify-end gap-2 border-t border-zinc-100 pt-4">
-          <Button type="button" variant="secondary" onClick={() => setEditing(false)}>
-            Back
-          </Button>
-          <Button type="submit" loading={saving}>
-            Send to admin
-          </Button>
+      {day && (
+        <div className="space-y-4">
+          <section>
+            <p className="mb-1 text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">Plan</p>
+            <p className="text-sm whitespace-pre-line text-zinc-800">{day.plan?.trim() || <span className="text-zinc-400">No plan written</span>}</p>
+          </section>
+          <section>
+            <p className="mb-1 text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">Report</p>
+            <p className="text-sm whitespace-pre-line text-zinc-800">{day.report?.trim() || <span className="text-zinc-400">No report written</span>}</p>
+          </section>
+          {pending && <Badge tone="amber">A change to this day is waiting for admin</Badge>}
+          <div className="flex justify-end gap-2 border-t border-zinc-100 pt-4">
+            <Button type="button" variant="secondary" onClick={onClose}>
+              Close
+            </Button>
+            {onEdit && day.checkIn && (
+              <Button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onEdit(day);
+                }}
+              >
+                <PencilLine size={15} /> {editLabel ?? "Request a change"}
+              </Button>
+            )}
+          </div>
         </div>
-      </form>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <section>
-        <p className="mb-1 text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">Plan</p>
-        <p className="text-sm whitespace-pre-line text-zinc-800">{day.plan?.trim() || <span className="text-zinc-400">No plan written</span>}</p>
-      </section>
-      <section>
-        <p className="mb-1 text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">Report</p>
-        <p className="text-sm whitespace-pre-line text-zinc-800">{day.report?.trim() || <span className="text-zinc-400">No report written</span>}</p>
-      </section>
-      {pending && <Badge tone="amber">A change to this report is waiting for admin</Badge>}
-      <div className="flex justify-end gap-2 border-t border-zinc-100 pt-4">
-        <Button type="button" variant="secondary" onClick={onClose}>
-          Close
-        </Button>
-        {canRequestEdit && day.checkIn && (
-          <Button type="button" onClick={() => setEditing(true)}>
-            <PencilLine size={15} /> {day.report?.trim() ? "Request a change" : "Add report"}
-          </Button>
-        )}
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 }
 
@@ -110,6 +72,7 @@ export function MyReports() {
   const previewing = usePreviewing();
   const [days, setDays] = useState<DayRow[] | null>(null);
   const [open, setOpen] = useState<DayRow | null>(null);
+  const [editing, setEditing] = useState<DayRow | null>(null);
   const [all, setAll] = useState(false);
   const [version, setVersion] = useState(0);
 
@@ -144,7 +107,7 @@ export function MyReports() {
                     <p className="line-clamp-2 text-[13px] text-zinc-700">{d.report?.trim() || d.plan?.trim()}</p>
                     <p className="mt-0.5 text-xs text-zinc-500">
                       {placeName(d)} · {d.report?.trim() ? "Report" : "Plan only"}
-                      {d.requests?.some((q) => q.kind === "WFH_REPORT" && q.status === "PENDING") ? " · change waiting for admin" : ""}
+                      {d.pendingChange ? " · change waiting for admin" : ""}
                     </p>
                   </div>
                 </button>
@@ -162,7 +125,8 @@ export function MyReports() {
           )}
         </>
       )}
-      <WorkNotesDialog day={open} canRequestEdit={!previewing} onClose={() => setOpen(null)} onSaved={() => setVersion((v) => v + 1)} />
+      <WorkNotesDialog day={open} onEdit={previewing ? undefined : setEditing} onClose={() => setOpen(null)} />
+      <DayEditDialog day={editing} mode="request" onClose={() => setEditing(null)} onSaved={() => setVersion((v) => v + 1)} />
     </Card>
   );
 }
