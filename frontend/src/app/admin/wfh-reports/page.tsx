@@ -22,7 +22,7 @@ export default function WfhReportsPage() {
         onChange={setTab}
         options={[
           { value: "daily", label: "Daily plans & reports" },
-          { value: "late", label: counts.wfhReports ? `Late reports (${counts.wfhReports})` : "Late reports" },
+          { value: "late", label: counts.wfhReports ? `Report requests (${counts.wfhReports})` : "Report requests" },
         ]}
       />
     </div>
@@ -34,9 +34,9 @@ export default function WfhReportsPage() {
       <DayRequestQueue
         kinds={["WFH_REPORT"]}
         title="WFH reports"
-        subtitle="Reports sent late for WFH days. Approving one turns that absent day back into present."
-        emptyText="Missing WFH reports people send will appear here."
-        approvedText="report approved, the day counts as present"
+        subtitle="Missing or corrected work reports. Approving one saves it as that day's report, and a WFH day marked absent for no report becomes present."
+        emptyText="Late or corrected work reports people send will appear here."
+        approvedText="report approved and saved for that day"
         longText
         tabs={tabs}
       />

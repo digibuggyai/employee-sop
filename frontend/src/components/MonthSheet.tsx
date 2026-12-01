@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { Download, PencilLine } from "lucide-react";
 import { dayRequestLabels, requestTimeText, type DayRow, type MonthReport, type WeekRow } from "@/lib/api";
 import { downloadCsv, fmtDate, fmtDuration, fmtTime, todayIST } from "@/lib/format";
@@ -9,6 +9,7 @@ import { deducted, deductionLines, fmtDays, workedDays } from "@/lib/workdays";
 import { currentWeek, weekProgress } from "@/lib/weeks";
 import { DayStatusBadge, Tag } from "./Badges";
 import Card from "./Card";
+import { WorkNotesDialog } from "./WorkNotes";
 import { Button, IconButton } from "./form";
 import { Badge, Stat, table } from "./ui";
 
@@ -96,6 +97,8 @@ export default function MonthSheet({
   editLabel = "Edit day",
   canExport = false,
   onSendReport,
+  canEditReports = false,
+  onReportsChanged,
 }: {
   report: MonthReport;
   name: string;
@@ -103,7 +106,10 @@ export default function MonthSheet({
   editLabel?: string;
   canExport?: boolean;
   onSendReport?: (day: DayRow) => void;
+  canEditReports?: boolean;
+  onReportsChanged?: () => void;
 }) {
+  const [notesFor, setNotesFor] = useState<DayRow | null>(null);
   const { days, summary, weeks } = report;
   const today = todayIST();
   const canEdit = (d: DayRow) => !!onEditDay && d.date <= today && d.status !== "NOT_JOINED" && d.status !== "LEFT";
@@ -359,8 +365,13 @@ export default function MonthSheet({
                       </p>
                     )}
                     {d.note && <p className="mt-1 text-xs text-zinc-600">{d.note}</p>}
-                    {d.plan && <p className="mt-1 line-clamp-2 text-xs text-zinc-600">Plan: {d.plan}</p>}
-                    {d.report && <p className="mt-1 line-clamp-3 text-xs text-zinc-600">Report: {d.report}</p>}
+                    {(d.plan || d.report) && (
+                      <button type="button" onClick={() => setNotesFor(d)} className="mt-1 block w-full text-left">
+                        {d.plan && <span className="line-clamp-2 text-xs text-zinc-600">Plan: {d.plan}</span>}
+                        {d.report && <span className="mt-1 line-clamp-3 text-xs text-zinc-600">Report: {d.report}</span>}
+                        <span className="mt-0.5 block text-xs font-medium text-brand-700">Open plan and report</span>
+                      </button>
+                    )}
                     {d.dayNotes?.map((n, i) => (
                       <p key={i} className="mt-1 rounded-md bg-brand-50/60 px-2 py-1 text-xs text-zinc-800">
                         <span className="font-medium">{n.author}:</span> {n.text}
@@ -447,14 +458,14 @@ export default function MonthSheet({
                           {extraTag(d) && <Tag tone="green">{extraTag(d)}</Tag>}
                           {d.leave?.emergency && <Tag tone="violet">Emergency</Tag>}
                           {d.plan && (
-                            <span title={d.plan} className="cursor-help">
+                            <button type="button" onClick={() => setNotesFor(d)} title="Open plan and report" className="rounded hover:underline">
                               <Tag>Plan</Tag>
-                            </span>
+                            </button>
                           )}
                           {d.report && (
-                            <span title={d.report} className="cursor-help">
+                            <button type="button" onClick={() => setNotesFor(d)} title="Open plan and report" className="rounded hover:underline">
                               <Tag>Report</Tag>
-                            </span>
+                            </button>
                           )}
                           {d.dayNotes?.map((n, i) => (
                             <span key={i} title={`${n.author}: ${n.text}`} className="cursor-help">
@@ -490,6 +501,7 @@ export default function MonthSheet({
           </table>
         </div>
       </Card>
+      <WorkNotesDialog day={notesFor} canRequestEdit={canEditReports} onClose={() => setNotesFor(null)} onSaved={onReportsChanged} />
     </div>
   );
 }

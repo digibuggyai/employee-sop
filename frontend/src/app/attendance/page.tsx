@@ -9,6 +9,7 @@ import ExtraWorkDialog from "@/components/ExtraWorkDialog";
 import { Plus } from "lucide-react";
 import { useConfirm, useToast } from "@/components/Feedback";
 import MonthSheet from "@/components/MonthSheet";
+import { usePreviewing } from "@/components/WorkNotes";
 import MonthSwitcher from "@/components/MonthSwitcher";
 import PageHeader from "@/components/PageHeader";
 import Modal from "@/components/Modal";
@@ -18,6 +19,7 @@ import { api, type Correction, type DayRow, type MonthReport } from "@/lib/api";
 import { fmtDate, fmtTime, thisMonthIST } from "@/lib/format";
 
 export default function AttendancePage() {
+  const previewing = usePreviewing();
   const { user } = useAuth();
   const [month, setMonth] = useState(thisMonthIST());
   const [report, setReport] = useState<MonthReport | null>(null);
@@ -70,6 +72,8 @@ export default function AttendancePage() {
             onEditDay={setEditing}
             editLabel="Request a change"
             onSendReport={setReportFor}
+            canEditReports={!previewing}
+            onReportsChanged={reload}
           />
         )}
         {requests.length > 0 && <MyRequests requests={requests} onChanged={reload} />}

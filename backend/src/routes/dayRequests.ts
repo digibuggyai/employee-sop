@@ -65,11 +65,13 @@ router.post("/", async (req, res) => {
   const me = req.user!;
   if (needsHalf(kind, time)) return res.status(400).json({ error: "Choose first half or second half" });
 
+  let editingReport = false;
   if (kind === "WFH_REPORT") {
     if (reason.length < REPORT_MIN_CHARS) return res.status(400).json({ error: "Write what you got done that day" });
     const day = await prisma.attendance.findUnique({ where: { userId_date: { userId: me.id, date: toDbDate(date) } } });
-    if (!day || day.place !== "WFH") return res.status(400).json({ error: "You didn't work from home that day" });
-    if (day.report?.trim()) return res.status(400).json({ error: "That day already has a report" });
+    if (!day) return res.status(400).json({ error: "You didn't work that day" });
+    editingReport = !!day.report?.trim();
+    if (editingReport && day.report!.trim() === reason) return res.status(400).json({ error: "That's the same as the report already saved" });
   } else {
     if (date < todayString()) return res.status(400).json({ error: "Ask before the day. For a past day, talk to your admin." });
     if (isOffDay(date, me)) return res.status(400).json({ error: "That day is already off" });
@@ -81,10 +83,12 @@ router.post("/", async (req, res) => {
   }
 
   const existing = await prisma.dayRequest.findUnique({ where: { userId_date_kind: { userId: me.id, date: toDbDate(date), kind } } });
-  if (existing && existing.status === "PENDING") {
-    return res.status(409).json({ error: `You already asked for ${kindLabel[kind].toLowerCase()} on that day` });
+  if (kind !== "WFH_REPORT") {
+    if (existing && existing.status === "PENDING") {
+      return res.status(409).json({ error: `You already asked for ${kindLabel[kind].toLowerCase()} on that day` });
+    }
+    if (existing && existing.status === "APPROVED") return res.status(409).json({ error: `Your ${kindLabel[kind].toLowerCase()} on that day is already approved` });
   }
-  if (existing && existing.status === "APPROVED") return res.status(409).json({ error: `Your ${kindLabel[kind].toLowerCase()} on that day is already approved` });
 
   const data = { reason, time: time || null, status: "PENDING" as const, reviewedById: null, reviewedAt: null };
   const saved = existing
@@ -93,7 +97,12 @@ router.post("/", async (req, res) => {
 
   await notifyAdmins(
     {
-      title: kind === "WFH_REPORT" ? `${me.name} sent a missing WFH report` : `${me.name} asked for ${kindLabel[kind].toLowerCase()}`,
+      title:
+        kind === "WFH_REPORT"
+          ? editingReport
+            ? `${me.name} asked to edit a work report`
+            : `${me.name} sent a missing work report`
+          : `${me.name} asked for ${kindLabel[kind].toLowerCase()}`,
       body: `${dayLabel(saved.date)}${time ? ` · ${timeLabel(time)}` : ""} · ${reason.slice(0, 200)}`,
       link: adminPath[kind],
     },

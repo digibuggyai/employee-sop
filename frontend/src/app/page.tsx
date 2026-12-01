@@ -3,6 +3,7 @@ import Card from "@/components/Card";
 import CheckInCard from "@/components/CheckInCard";
 import EmployeeOnly from "@/components/EmployeeOnly";
 import { MyAttendance, MyLeaves } from "@/components/MyRecords";
+import { MyReports } from "@/components/WorkNotes";
 import NoticeList from "@/components/NoticeList";
 import TeamToday from "@/components/TeamToday";
 import UpcomingHolidays from "@/components/UpcomingHolidays";
@@ -24,6 +25,9 @@ export default function Dashboard() {
               <MyAttendance />
               <MyLeaves />
             </div>
+          </EmployeeOnly>
+          <EmployeeOnly>
+            <MyReports />
           </EmployeeOnly>
           <TodayTasks />
           <Card title="Notice board" action={{ href: "/notices", label: "All notices" }} flush>
