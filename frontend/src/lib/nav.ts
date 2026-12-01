@@ -13,7 +13,6 @@ import {
   FileText,
   FolderOpen,
   House,
-  HouseLine,
   Key,
   ListChecks,
   Megaphone,
@@ -75,7 +74,6 @@ export const adminNav: NavItem[] = [
   { href: "/admin/birthdays", label: "Birthdays", icon: Cake, group: "Team" },
   { href: "/admin/access", label: "Roles & access", icon: ShieldCheck, group: "Team" },
   { href: "/admin/documents", label: "Documents", short: "Docs", icon: FolderOpen, group: "Resources" },
-  { href: "/admin/wfh-plans", label: "WFH plans", icon: HouseLine, group: "Resources" },
   { href: "/admin/reports", label: "Weekly reports", short: "Reports", icon: FileText, group: "Resources" },
 ];
 

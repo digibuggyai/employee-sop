@@ -24,6 +24,7 @@ export default function DayRequestQueue({
   emptyText,
   approvedText,
   longText = false,
+  tabs,
 }: {
   kinds: DayRequestKind[];
   title: string;
@@ -31,6 +32,7 @@ export default function DayRequestQueue({
   emptyText: string;
   approvedText?: string;
   longText?: boolean;
+  tabs?: React.ReactNode;
 }) {
   const toast = useToast();
   const confirm = useConfirm();
@@ -109,6 +111,7 @@ export default function DayRequestQueue({
   return (
     <>
       <PageHeader title={title} subtitle={subtitle} />
+      {tabs}
       {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
 
       <Card title="Waiting for review" actions={pending && pending.length > 0 && <Badge tone="amber">{pending.length}</Badge>} className="mb-8" flush>

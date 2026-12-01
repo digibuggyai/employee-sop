@@ -71,6 +71,12 @@ router.post("/check-in", async (req, res) => {
     data: { userId: req.user!.id, date: toDbDate(todayString()), place, plan: plan || null, checkIn: new Date() },
     include: withBreaks,
   });
+  if (place === "WFH" && plan) {
+    await notifyAdmins(
+      { title: `${req.user!.name}'s WFH plan`, body: plan.length > 160 ? `${plan.slice(0, 157)}...` : plan, link: "/admin/wfh-reports" },
+      req.user!.id,
+    );
+  }
   const { count: leaveWithdrawn } = await prisma.leave.deleteMany({ where: { userId: req.user!.id, date: toDbDate(todayString()) } });
   if (leaveWithdrawn) {
     await syncMakeUps(req.user!.id);
