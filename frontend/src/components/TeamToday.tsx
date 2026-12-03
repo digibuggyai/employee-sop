@@ -2,12 +2,20 @@
 
 import { useEffect, useState } from "react";
 import { api, type Person, type Place } from "@/lib/api";
+import { fmtTime } from "@/lib/format";
 import Avatar from "./Avatar";
 import Card from "./Card";
 import { Skeleton } from "./ui";
 
 type Status = "IN_OFFICE" | "WFH" | "DONE" | "LEAVE" | "OFF" | "NOT_IN";
-type Row = { person: Person & { id: string; designation: string | null }; status: Status; place: Place | null };
+type Row = {
+  person: Person & { id: string; designation: string | null };
+  status: Status;
+  place: Place | null;
+  checkIn: string | null;
+  checkOut: string | null;
+};
+const short = (iso: string) => fmtTime(iso).replace(/s?(am|pm)$/i, (m) => m.trim().toLowerCase().charAt(0));
 
 const groups: { key: string; label: string; dot: string; match: (r: Row) => boolean }[] = [
   { key: "office", label: "In office", dot: "bg-emerald-500", match: (r) => r.status === "IN_OFFICE" },
@@ -50,12 +58,18 @@ export default function TeamToday() {
                   <span className="text-zinc-400 tabular-nums">{people.length}</span>
                 </p>
                 <ul className="flex flex-wrap gap-x-3 gap-y-2.5">
-                  {people.map(({ person, status, place }) => (
+                  {people.map(({ person, status, place, checkIn, checkOut }) => (
                     <li key={person.id} className="flex w-16 flex-col items-center gap-1 text-center">
                       <Avatar person={person} size="md" />
                       <span className="w-full truncate text-[11px] leading-tight text-zinc-700">{person.name.split(" ")[0]}</span>
                       {status === "DONE" && place && <span className="-mt-0.5 text-[10px] text-zinc-400">{place === "WFH" ? "WFH" : "Office"}</span>}
                       {status === "OFF" && <span className="-mt-0.5 text-[10px] text-zinc-400">Day off</span>}
+                      {checkIn && (
+                        <span className="-mt-0.5 text-[10px] leading-tight text-zinc-500 tabular-nums" title={`In ${fmtTime(checkIn)}${checkOut ? ` · Out ${fmtTime(checkOut)}` : ""}`}>
+                          <span className="block">In {short(checkIn)}</span>
+                          {checkOut && <span className="block">Out {short(checkOut)}</span>}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>

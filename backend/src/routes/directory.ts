@@ -55,7 +55,7 @@ router.get("/today", requireAuth, async (_req, res) => {
       orderBy: { name: "asc" },
       select: { id: true, name: true, photoUpdatedAt: true, designation: true, employmentType: true, fullTimeFrom: true, sixDayWeek: true },
     }),
-    prisma.attendance.findMany({ where: { date }, select: { userId: true, place: true, checkOut: true } }),
+    prisma.attendance.findMany({ where: { date }, select: { userId: true, place: true, checkIn: true, checkOut: true } }),
     prisma.leave.findMany({ where: { date, status: "APPROVED" }, select: { userId: true } }),
   ]);
   const today = todayString();
@@ -72,7 +72,7 @@ router.get("/today", requireAuth, async (_req, res) => {
         : isOffDay(today, { employmentType, fullTimeFrom, sixDayWeek })
           ? "OFF"
           : "NOT_IN";
-    return { person, status, place: day?.place ?? null };
+    return { person, status, place: day?.place ?? null, checkIn: day?.checkIn ?? null, checkOut: day?.checkOut ?? null };
   });
   res.json({ date: today, rows });
 });
