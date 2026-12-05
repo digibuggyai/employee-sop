@@ -65,6 +65,10 @@ model User {
   onlineUntil         DateTime?
   reimbursements      Reimbursement[] @relation("ReimbursementOwner")
   reviewedClaims      Reimbursement[] @relation("ReimbursementReviewer")
+  channelsCreated     Channel[]         @relation("ChannelCreator")
+  channelMembers      ChannelMember[]
+  messages            Message[]
+  messageReactions    MessageReaction[]
 
   attendance Attendance[]
 
@@ -454,4 +458,61 @@ model LeaveDocument {
   leaves      Leave[]
   dayRequests DayRequest[]
   createdAt   DateTime     @default(now())
+}
+
+enum ChannelKind {
+  CHANNEL
+  DM
+}
+
+model Channel {
+  id            String          @id @default(cuid())
+  kind          ChannelKind     @default(CHANNEL)
+  name          String?
+  topic         String?
+  dmKey         String?         @unique
+  createdById   String
+  createdBy     User            @relation("ChannelCreator", fields: [createdById], references: [id])
+  lastMessageAt DateTime?
+  archived      Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+  members       ChannelMember[]
+  messages      Message[]
+}
+
+model ChannelMember {
+  channelId  String
+  channel    Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt DateTime @default(now())
+  joinedAt   DateTime @default(now())
+
+  @@id([channelId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id        String            @id @default(cuid())
+  channelId String
+  channel   Channel           @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User              @relation(fields: [authorId], references: [id])
+  body      String
+  editedAt  DateTime?
+  deletedAt DateTime?
+  createdAt DateTime          @default(now())
+  reactions MessageReaction[]
+
+  @@index([channelId, createdAt(sort: Desc)])
+}
+
+model MessageReaction {
+  messageId String
+  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emoji     String
+
+  @@id([messageId, userId, emoji])
 }

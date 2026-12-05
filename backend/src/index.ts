@@ -21,6 +21,9 @@ import photosRouter from "./routes/photos.js";
 import payrollRouter from "./routes/payroll.js";
 import dayRequestsRouter from "./routes/dayRequests.js";
 import documentsRouter from "./routes/documents.js";
+import chatRouter from "./routes/chat.js";
+import { createServer } from "node:http";
+import { startRealtime } from "./lib/realtime.js";
 import { startAutoCheckout } from "./lib/autoCheckout.js";
 import { startBirthdayWishes } from "./lib/birthdays.js";
 import { loadHolidays, startHolidayRefresh } from "./lib/holidays.js";
@@ -70,6 +73,7 @@ app.use("/api/presence", presenceRouter);
 app.use("/api/payroll", payrollRouter);
 app.use("/api/day-requests", dayRequestsRouter);
 app.use("/api/documents", documentsRouter);
+app.use("/api/chat", chatRouter);
 
 app.use((err: Error & { type?: string }, _req: Request, res: Response, _next: NextFunction) => {
   if (err.type === "entity.too.large") return res.status(413).json({ error: "That file is too large" });
@@ -80,7 +84,10 @@ app.use((err: Error & { type?: string }, _req: Request, res: Response, _next: Ne
 await loadHolidays().catch((err) => console.error("loadHolidays failed", err));
 startHolidayRefresh();
 
-app.listen(PORT, () => {
+const server = createServer(app);
+startRealtime(server);
+
+server.listen(PORT, () => {
   console.log(`Backend running on http://localhost:${PORT}`);
   startAutoCheckout();
   startBirthdayWishes();
