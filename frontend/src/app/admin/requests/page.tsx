@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, Inbox, X } from "lucide-react";
+import { ArrowRight, Check, Inbox, X } from "@/components/icons";
 import Avatar from "@/components/Avatar";
 import Card from "@/components/Card";
 import { useConfirm, useToast } from "@/components/Feedback";

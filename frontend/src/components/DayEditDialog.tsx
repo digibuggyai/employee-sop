@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, Flag, House, Trash2 } from "lucide-react";
+import { Building2, Flag, House, Trash2 } from "@/components/icons";
 import { api, type DayRow, type Place } from "@/lib/api";
 import { fmtDate, toTimeInput, todayIST } from "@/lib/format";
 import { useConfirm, useToast } from "./Feedback";

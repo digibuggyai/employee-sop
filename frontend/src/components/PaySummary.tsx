@@ -1,6 +1,6 @@
 "use client";
 
-import { Wallet } from "lucide-react";
+import { Wallet } from "@/components/icons";
 import { sumDays } from "@/lib/workdays";
 import { employmentLabels, type EmploymentType } from "@/lib/api";
 import Avatar from "./Avatar";

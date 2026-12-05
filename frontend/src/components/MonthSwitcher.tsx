@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "@/components/icons";
 import { monthLabel, thisMonthIST } from "@/lib/format";
 
 export default function MonthSwitcher({

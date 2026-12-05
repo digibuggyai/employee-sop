@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Building2, Cake, CalendarCheck, Clock, Eye, Flag, Mail, MapPin, Phone, UserRound } from "lucide-react";
+import { Building2, Cake, CalendarCheck, Clock, Eye, Flag, Mail, MapPin, Phone, UserRound } from "@/components/icons";
 import { startViewAs } from "@/lib/viewAs";
 import { api, employmentLabels, isAdmin, roleLabels, type MonthSummary, type Place, type User } from "@/lib/api";
 import { fmtDate, fmtDuration, fmtTime } from "@/lib/format";

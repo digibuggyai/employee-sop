@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useRef, useState } from "react";
-import { CircleAlert, CircleCheck, X } from "lucide-react";
+import { CircleAlert, CircleCheck, X } from "@/components/icons";
 import { Button } from "./form";
 
 type Toast = { id: number; kind: "success" | "error"; message: string };

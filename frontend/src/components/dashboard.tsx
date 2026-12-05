@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ListTodo, Plus, ReceiptIndianRupee } from "lucide-react";
+import { ListTodo, Plus, ReceiptIndianRupee } from "@/components/icons";
 import { api, type MonthReport, type Reimbursement, type Task } from "@/lib/api";
 import { fmtDuration, fmtRupees, monthLabel, thisMonthIST, todayIST } from "@/lib/format";
 import { deducted, deductionLines, fmtDays, workedDays, workedHint } from "@/lib/workdays";

@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, ListTodo, Pencil, Trash2 } from "lucide-react";
+import { ExternalLink, ListTodo, Pencil, Trash2 } from "@/components/icons";
 import { api, isAdmin, taskStatusLabels, type Task, type TaskStatus } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
 import { useAuth } from "./AuthProvider";

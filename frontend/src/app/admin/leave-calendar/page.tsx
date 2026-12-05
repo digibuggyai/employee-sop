@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { sumDays } from "@/lib/workdays";
-import { CalendarOff } from "lucide-react";
+import { CalendarOff } from "@/components/icons";
 import Avatar from "@/components/Avatar";
 import Card from "@/components/Card";
 import MonthSwitcher from "@/components/MonthSwitcher";

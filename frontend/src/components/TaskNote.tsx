@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, NotebookPen, Pencil } from "lucide-react";
+import { Check, NotebookPen, Pencil } from "@/components/icons";
 import Card from "./Card";
 import { useToast } from "./Feedback";
 import { Button, ErrorBox, inputClass } from "./form";

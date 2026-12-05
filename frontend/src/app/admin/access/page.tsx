@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search, ShieldCheck } from "lucide-react";
+import { Search, ShieldCheck } from "@/components/icons";
 import { useAuth } from "@/components/AuthProvider";
 import Avatar from "@/components/Avatar";
 import Card from "@/components/Card";

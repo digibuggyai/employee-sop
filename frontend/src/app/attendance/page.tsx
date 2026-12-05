@@ -6,7 +6,7 @@ import Card from "@/components/Card";
 import CheckInCard from "@/components/CheckInCard";
 import DayEditDialog from "@/components/DayEditDialog";
 import ExtraWorkDialog from "@/components/ExtraWorkDialog";
-import { Plus } from "lucide-react";
+import { Plus } from "@/components/icons";
 import { useConfirm, useToast } from "@/components/Feedback";
 import MonthSheet from "@/components/MonthSheet";
 import { usePreviewing } from "@/components/WorkNotes";

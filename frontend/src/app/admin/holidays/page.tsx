@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarDays, Plus, Trash2 } from "lucide-react";
+import { CalendarDays, Plus, Trash2 } from "@/components/icons";
 import Card from "@/components/Card";
 import { useConfirm, useToast } from "@/components/Feedback";
 import MonthSwitcher from "@/components/MonthSwitcher";

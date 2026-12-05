@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { LucideIcon } from "@/components/icons";
 
 export type Tone = "zinc" | "green" | "amber" | "red" | "blue" | "violet" | "brand";
 

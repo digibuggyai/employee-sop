@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlarmClock, CalendarOff, DoorOpen, Hourglass, Siren, SunMedium, UserX } from "lucide-react";
+import { AlarmClock, CalendarOff, DoorOpen, Hourglass, Siren, SunMedium, UserX } from "@/components/icons";
 import { api } from "@/lib/api";
 import { todayIST } from "@/lib/format";
 import { useToast } from "./Feedback";

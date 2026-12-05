@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { NotebookPen, Plus } from "lucide-react";
+import { NotebookPen, Plus } from "@/components/icons";
 import Card from "@/components/Card";
 import MonthSwitcher from "@/components/MonthSwitcher";
 import PageHeader from "@/components/PageHeader";

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Cake, Pencil, UserX } from "lucide-react";
+import { Cake, Pencil, UserX } from "@/components/icons";
 import Avatar from "@/components/Avatar";
 import Card from "@/components/Card";
 import PageHeader from "@/components/PageHeader";

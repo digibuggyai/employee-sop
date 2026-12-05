@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FileText, Paperclip, X } from "lucide-react";
+import { FileText, Paperclip, X } from "@/components/icons";
 import Card from "@/components/Card";
 import { useToast } from "@/components/Feedback";
 import PageHeader from "@/components/PageHeader";

@@ -1,4 +1,4 @@
-import { AlertCircle, LoaderCircle } from "lucide-react";
+import { AlertCircle, LoaderCircle } from "@/components/icons";
 
 export const inputBase =
   "glass-control rounded-lg border px-3 py-[7px] text-base text-ink sm:text-sm outline-none transition placeholder:text-zinc-400 hover:border-zinc-300 focus:border-brand-600 focus:ring-3 focus:ring-brand-600/15 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-500";

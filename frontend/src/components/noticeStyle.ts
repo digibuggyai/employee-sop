@@ -1,4 +1,4 @@
-import { Briefcase, CalendarOff, Clock, Wallet, type LucideIcon } from "lucide-react";
+import { Briefcase, CalendarOff, Clock, Wallet, type LucideIcon } from "@/components/icons";
 import type { Notice, NoticeAudience } from "@/lib/api";
 
 export const categoryStyle: Record<Notice["category"], { icon: LucideIcon; chip: string }> = {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarOff, Plus } from "lucide-react";
+import { CalendarOff, Plus } from "@/components/icons";
 import { LeaveStatusBadge } from "@/components/Badges";
 import Card from "@/components/Card";
 import { useConfirm, useToast } from "@/components/Feedback";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Download, Paperclip, ReceiptIndianRupee, X } from "lucide-react";
+import { Check, Download, Paperclip, ReceiptIndianRupee, X } from "@/components/icons";
 import Avatar from "@/components/Avatar";
 import { ClaimStatusBadge } from "@/components/Badges";
 import Card from "@/components/Card";

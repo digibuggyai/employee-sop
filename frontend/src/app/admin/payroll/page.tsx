@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { sumDays } from "@/lib/workdays";
-import { Download, Percent, PencilLine } from "lucide-react";
+import { Download, Percent, PencilLine } from "@/components/icons";
 import Avatar from "@/components/Avatar";
 import { useAuth } from "@/components/AuthProvider";
 import Card from "@/components/Card";

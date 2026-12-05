@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { FileText, PencilLine } from "lucide-react";
+import { FileText, PencilLine } from "@/components/icons";
 import { api, type DayRow, type MonthReport } from "@/lib/api";
 import { fmtDate, fmtTime, thisMonthIST } from "@/lib/format";
 import { viewAsSnapshot } from "@/lib/viewAs";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Cake, Mail, Phone, Search, Users } from "lucide-react";
+import { Cake, Mail, Phone, Search, Users } from "@/components/icons";
 import Avatar from "@/components/Avatar";
 import { useOpenProfile } from "@/components/profileContext";
 import PageHeader from "@/components/PageHeader";

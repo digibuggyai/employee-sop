@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Check, Columns3, Copy, ExternalLink, Eye, EyeOff, KeyRound, Pencil, Plus, Search, Trash2, UserCheck, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Columns3, Copy, ExternalLink, Eye, EyeOff, KeyRound, Pencil, Plus, Search, Trash2, UserCheck, Users } from "@/components/icons";
 import { useAuth } from "@/components/AuthProvider";
 import Avatar from "@/components/Avatar";
 import Card from "@/components/Card";
@@ -563,7 +563,7 @@ function PersonAccess({ items, onDone }: { items: VaultItem[]; onDone: () => voi
             <Avatar person={p} size="lg" />
             {n > 0 && (
               <span className="absolute -right-0.5 -bottom-0.5 grid size-5 place-items-center rounded-full bg-emerald-600 text-white ring-2 ring-white">
-                <Check size={12} strokeWidth={3} />
+                <Check size={12} weight="bold" />
               </span>
             )}
           </span>
@@ -605,7 +605,7 @@ function PersonAccess({ items, onDone }: { items: VaultItem[]; onDone: () => voi
           <span className="relative">
             <Avatar person={person} />
             <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-brand-700 text-white ring-2 ring-white">
-              <Check size={12} strokeWidth={3} />
+              <Check size={12} weight="bold" />
             </span>
           </span>
           <span className="min-w-0 flex-1">

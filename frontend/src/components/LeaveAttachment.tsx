@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { LoaderCircle, Paperclip, Upload } from "lucide-react";
+import { LoaderCircle, Paperclip, Upload } from "@/components/icons";
 import { LEAVE_ATTACHMENT_ACCEPT, fmtFileSize, uploadLeaveAttachment } from "@/lib/documents";
 import { useToast } from "./Feedback";
 

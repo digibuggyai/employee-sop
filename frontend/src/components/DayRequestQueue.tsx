@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Inbox, Trash2, X } from "lucide-react";
+import { Check, Inbox, Trash2, X } from "@/components/icons";
 import { api, dayRequestLabels, requestTimeText, type DayRequest, type DayRequestKind } from "@/lib/api";
 import { fmtDate, monthLabel, thisMonthIST } from "@/lib/format";
 import Avatar from "./Avatar";

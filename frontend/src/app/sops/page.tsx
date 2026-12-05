@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookOpen, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { BookOpen, Pencil, Plus, Search, Trash2 } from "@/components/icons";
 import { useAuth } from "@/components/AuthProvider";
 import Card from "@/components/Card";
 import { useConfirm, useToast } from "@/components/Feedback";

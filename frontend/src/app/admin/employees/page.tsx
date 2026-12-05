@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Copy, Pencil, Plus, Search, Users, X } from "lucide-react";
+import { Copy, Pencil, Plus, Search, Users, X } from "@/components/icons";
 import Avatar from "@/components/Avatar";
 import { onProfileAction, useOpenProfile } from "@/components/profileContext";
 import Card from "@/components/Card";

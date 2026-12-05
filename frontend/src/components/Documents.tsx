@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ExternalLink, FileText, FolderOpen, Link2, Paperclip, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, FileText, FolderOpen, Link2, Paperclip, Plus, Trash2 } from "@/components/icons";
 import { api, isAdmin, type DocScope, type DocumentItem } from "@/lib/api";
 import { DOCUMENT_ACCEPT, fmtFileSize, uploadDocumentFile } from "@/lib/documents";
 import { fmtDate } from "@/lib/format";

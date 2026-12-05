@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { FileText, FolderOpen, Search } from "lucide-react";
+import { FileText, FolderOpen, Search } from "@/components/icons";
 import Avatar from "@/components/Avatar";
 import Card from "@/components/Card";
 import { AddDocumentButton, DocumentList, useDocuments } from "@/components/Documents";

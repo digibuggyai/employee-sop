@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download } from "@/components/icons";
 import Avatar from "@/components/Avatar";
 import Card from "@/components/Card";
 import DayEditDialog from "@/components/DayEditDialog";

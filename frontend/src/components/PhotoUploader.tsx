@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Cropper, { type Area, type Point } from "react-easy-crop";
-import { Camera, LoaderCircle, Minus, Plus, Trash2 } from "lucide-react";
+import { Camera, LoaderCircle, Minus, Plus, Trash2 } from "@/components/icons";
 import { ApiError, api, type User } from "@/lib/api";
 import { cropToJpeg } from "@/lib/image";
 import Avatar from "./Avatar";

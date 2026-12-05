@@ -1,4 +1,4 @@
-import { Construction } from "lucide-react";
+import { Construction } from "@/components/icons";
 import Card from "./Card";
 import { EmptyState } from "./ui";
 

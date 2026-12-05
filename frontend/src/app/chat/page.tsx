@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Hash, MessageSquarePlus, PencilLine, Plus, Search, SendHorizontal, SmilePlus, Trash2 } from "lucide-react";
+import { ArrowLeft, Hash, MessageSquarePlus, PencilLine, Plus, Search, SendHorizontal, SmilePlus, Trash2 } from "@/components/icons";
 import Avatar from "@/components/Avatar";
 import { useAuth } from "@/components/AuthProvider";
 import { useConfirm, useToast } from "@/components/Feedback";

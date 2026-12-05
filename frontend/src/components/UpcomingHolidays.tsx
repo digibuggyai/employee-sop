@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays } from "@/components/icons";
 import { apiGet, type Holiday } from "@/lib/api";
 import { useNow } from "@/lib/useNow";
 import { Badge, EmptyState, Skeleton } from "./ui";

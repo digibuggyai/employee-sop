@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Megaphone, Search } from "lucide-react";
+import { ArrowRight, Megaphone, Search } from "@/components/icons";
 import { useAuth } from "@/components/AuthProvider";
 import PageHeader from "@/components/PageHeader";
 import { audienceLabel, categoryStyle } from "@/components/noticeStyle";

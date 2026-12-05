@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarCheck, CalendarX } from "lucide-react";
+import { CalendarCheck, CalendarX } from "@/components/icons";
 import { api, type DayRow, type Leave, type MonthReport } from "@/lib/api";
 import { fmtDate, fmtTime, thisMonthIST, todayIST } from "@/lib/format";
 import Card from "./Card";

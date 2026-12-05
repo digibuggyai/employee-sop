@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, ExternalLink, FileText, Paperclip } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, FileText, Paperclip } from "@/components/icons";
 import Avatar from "@/components/Avatar";
 import Card from "@/components/Card";
 import PageHeader from "@/components/PageHeader";

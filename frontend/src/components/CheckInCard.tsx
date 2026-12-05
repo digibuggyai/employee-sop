@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Building2, Coffee, House, LogIn, LogOut, PencilLine, Play, TimerOff } from "lucide-react";
+import { Building2, Coffee, House, LogIn, LogOut, PencilLine, Play, TimerOff } from "@/components/icons";
 import { api, type Attendance, type DayRow, type Place } from "@/lib/api";
 import { fmtDuration, fmtTime, todayIST } from "@/lib/format";
 import { useNow } from "@/lib/useNow";

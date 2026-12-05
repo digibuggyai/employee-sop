@@ -7,7 +7,7 @@ import {
   ChevronRight,
   House,
   Trash2,
-} from "lucide-react";
+} from "@/components/icons";
 import Avatar from "@/components/Avatar";
 import Card from "@/components/Card";
 import { useConfirm, useToast } from "@/components/Feedback";

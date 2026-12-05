@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Flag, Users, X } from "lucide-react";
+import { Flag, Users, X } from "@/components/icons";
 import Avatar from "@/components/Avatar";
 import { BirthdayBanner } from "@/components/Birthdays";
 import MarkDayDialog from "@/components/MarkDay";
