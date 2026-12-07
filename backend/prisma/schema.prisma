@@ -49,26 +49,27 @@ model User {
   photoUpdatedAt      DateTime?
   photo               UserPhoto?
   weeklyReports       WeeklyReport[]
-  sopsWritten         Sop[]           @relation("SopAuthor")
-  vaultAccess         VaultAccess[]   @relation("VaultAccessUser")
-  vaultGrants         VaultAccess[]   @relation("VaultAccessGrantor")
+  sopsWritten         Sop[]               @relation("SopAuthor")
+  vaultAccess         VaultAccess[]       @relation("VaultAccessUser")
+  vaultGrants         VaultAccess[]       @relation("VaultAccessGrantor")
   vaultViews          VaultView[]
-  dayNotes            DayNote[]       @relation("DayNoteAuthor")
+  dayNotes            DayNote[]           @relation("DayNoteAuthor")
   notifications       Notification[]
   taskNotes           DailyTaskNote[]
   payBonuses          PayBonus[]
   leaveDocuments      LeaveDocument[]
-  documents           Document[]      @relation("DocumentOwner")
-  dayRequests         DayRequest[]    @relation("DayRequestOwner")
-  reviewedDayRequests DayRequest[]    @relation("DayRequestReviewer")
+  documents           Document[]          @relation("DocumentOwner")
+  dayRequests         DayRequest[]        @relation("DayRequestOwner")
+  reviewedDayRequests DayRequest[]        @relation("DayRequestReviewer")
   lastSeenAt          DateTime?
   onlineUntil         DateTime?
-  reimbursements      Reimbursement[] @relation("ReimbursementOwner")
-  reviewedClaims      Reimbursement[] @relation("ReimbursementReviewer")
-  channelsCreated     Channel[]         @relation("ChannelCreator")
+  reimbursements      Reimbursement[]     @relation("ReimbursementOwner")
+  reviewedClaims      Reimbursement[]     @relation("ReimbursementReviewer")
+  channelsCreated     Channel[]           @relation("ChannelCreator")
   channelMembers      ChannelMember[]
   messages            Message[]
   messageReactions    MessageReaction[]
+  chatUploads         MessageAttachment[]
 
   attendance Attendance[]
 
@@ -493,16 +494,17 @@ model ChannelMember {
 }
 
 model Message {
-  id        String            @id @default(cuid())
-  channelId String
-  channel   Channel           @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  authorId  String
-  author    User              @relation(fields: [authorId], references: [id])
-  body      String
-  editedAt  DateTime?
-  deletedAt DateTime?
-  createdAt DateTime          @default(now())
-  reactions MessageReaction[]
+  id          String              @id @default(cuid())
+  channelId   String
+  channel     Channel             @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User                @relation(fields: [authorId], references: [id])
+  body        String
+  editedAt    DateTime?
+  deletedAt   DateTime?
+  createdAt   DateTime            @default(now())
+  reactions   MessageReaction[]
+  attachments MessageAttachment[]
 
   @@index([channelId, createdAt(sort: Desc)])
 }
@@ -515,4 +517,22 @@ model MessageReaction {
   emoji     String
 
   @@id([messageId, userId, emoji])
+}
+
+model MessageAttachment {
+  id         String   @id @default(cuid())
+  messageId  String?
+  message    Message? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  channelId  String?
+  uploaderId String
+  uploader   User     @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  key        String   @unique
+  name       String
+  type       String
+  size       Int
+  durationMs Int?
+  createdAt  DateTime @default(now())
+
+  @@index([messageId])
+  @@index([channelId, createdAt(sort: Desc)])
 }

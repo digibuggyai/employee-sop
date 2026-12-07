@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Hash, MessageSquarePlus, PencilLine, Plus, Search, SendHorizontal, SmilePlus, Trash2 } from "@/components/icons";
+import { ArrowLeft, Files, Hash, MessageSquarePlus, Paperclip, PencilLine, Plus, Search, SendHorizontal, SmilePlus, Trash2 } from "@/components/icons";
+import { AttachmentView, FilesDialog, PendingList, VoiceButton, useChatUploads, type ChatAttachment, type ChatConfig } from "@/components/ChatFiles";
 import Avatar from "@/components/Avatar";
 import { useAuth } from "@/components/AuthProvider";
 import { useConfirm, useToast } from "@/components/Feedback";
@@ -35,6 +36,7 @@ type Message = {
   deletedAt: string | null;
   author: Person;
   reactions: { userId: string; emoji: string }[];
+  attachments: ChatAttachment[];
 };
 
 const REACTIONS = ["👍", "❤️", "😂", "🎉", "✅", "👀"];
@@ -246,7 +248,7 @@ function ChannelRow({ c, active, onOpen }: { c: Channel; active: boolean; onOpen
           {c.lastMessage && (
             <span className="block truncate text-xs text-zinc-500">
               {c.kind === "CHANNEL" ? `${c.lastMessage.author.name.split(" ")[0]}: ` : ""}
-              {c.lastMessage.body}
+              {c.lastMessage.body || "Sent a file"}
             </span>
           )}
         </span>
@@ -281,6 +283,10 @@ function Conversation({
   const [sending, setSending] = useState(false);
   const [editing, setEditing] = useState<Message | null>(null);
   const [picker, setPicker] = useState<string | null>(null);
+  const [config, setConfig] = useState<ChatConfig | null>(null);
+  const [filesOpen, setFilesOpen] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const uploads = useChatUploads(channel.id, config);
   const scroller = useRef<HTMLDivElement>(null);
   const lastTyping = useRef(0);
   const nearBottom = useRef(true);
@@ -311,6 +317,12 @@ function Conversation({
       }),
     [channel.id],
   );
+
+  useEffect(() => {
+    api<ChatConfig>("/api/chat/config")
+      .then(setConfig)
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     loadLatest(true).catch(() => setMessages([]));
@@ -355,7 +367,8 @@ function Conversation({
   async function send(e?: React.FormEvent) {
     e?.preventDefault();
     const body = text.trim();
-    if (!body || sending) return;
+    if (sending || uploads.busy) return;
+    if (!body && (editing || !uploads.ready.length)) return;
     setSending(true);
     try {
       if (editing) {
@@ -363,7 +376,8 @@ function Conversation({
         setMessages((prev) => prev?.map((x) => (x.id === m.id ? m : x)) ?? prev);
         setEditing(null);
       } else {
-        const m = await api<Message>(`/api/chat/channels/${channel.id}/messages`, { method: "POST", body: { body } });
+        const m = await api<Message>(`/api/chat/channels/${channel.id}/messages`, { method: "POST", body: { body, attachmentIds: uploads.ready } });
+        uploads.clear();
         setMessages((prev) => (prev && !prev.some((x) => x.id === m.id) ? [...prev, m] : prev));
         scrollDown();
         onRead();
@@ -420,13 +434,19 @@ function Conversation({
             <Hash size={15} />
           </span>
         )}
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-zinc-900">{channelLabel(channel)}</p>
           <p className="truncate text-xs text-zinc-500">
             {channel.kind === "DM" ? (channel.other?.designation ?? "Direct message") : (channel.topic ?? `${channel.memberCount} member${channel.memberCount === 1 ? "" : "s"}`)}
           </p>
         </div>
+        {config?.uploads && (
+          <IconButton label="Shared files" onClick={() => setFilesOpen(true)}>
+            <Files size={18} />
+          </IconButton>
+        )}
       </header>
+      <FilesDialog channelId={channel.id} open={filesOpen} onClose={() => setFilesOpen(false)} />
 
       <div
         ref={scroller}
@@ -478,10 +498,21 @@ function Conversation({
                       {m.deletedAt ? (
                         <p className="text-sm text-zinc-400 italic">Message deleted</p>
                       ) : (
-                        <p className="text-sm break-words whitespace-pre-wrap text-zinc-800">
-                          {m.body}
-                          {m.editedAt && <span className="ml-1 text-[11px] text-zinc-400">(edited)</span>}
-                        </p>
+                        <>
+                          {m.body && (
+                            <p className="text-sm break-words whitespace-pre-wrap text-zinc-800">
+                              {m.body}
+                              {m.editedAt && <span className="ml-1 text-[11px] text-zinc-400">(edited)</span>}
+                            </p>
+                          )}
+                          {m.attachments?.length > 0 && (
+                            <div className="mt-1 flex flex-col gap-1.5">
+                              {m.attachments.map((a) => (
+                                <AttachmentView key={a.id} a={a} />
+                              ))}
+                            </div>
+                          )}
+                        </>
                       )}
                       {counts.length > 0 && (
                         <div className="mt-1 flex flex-wrap gap-1">
@@ -505,7 +536,7 @@ function Conversation({
                         <IconButton label="React" onClick={() => setPicker(picker === m.id ? null : m.id)} className="size-7 sm:size-7">
                           <SmilePlus size={14} />
                         </IconButton>
-                        {mine && (
+                        {mine && m.body && (
                           <IconButton
                             label="Edit"
                             onClick={() => {
@@ -559,7 +590,32 @@ function Conversation({
               </button>
             </p>
           )}
-          <div className="flex items-end gap-2">
+          {!editing && <PendingList pending={uploads.pending} onRemove={uploads.remove} />}
+          <div className="flex items-end gap-1.5 sm:gap-2">
+            {config?.uploads && !editing && (
+              <>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  multiple
+                  hidden
+                  accept={config.types.join(",")}
+                  onChange={(e) => {
+                    Array.from(e.target.files ?? []).forEach((f) => uploads.add(f, f.name));
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInput.current?.click()}
+                  aria-label="Attach files"
+                  title="Attach photos, videos or files"
+                  className="grid size-10 shrink-0 place-items-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900"
+                >
+                  <Paperclip size={19} />
+                </button>
+              </>
+            )}
             <textarea
               rows={1}
               value={text}
@@ -574,9 +630,13 @@ function Conversation({
               maxLength={4000}
               className={`${inputClass} max-h-40 min-h-10 resize-none`}
             />
-            <Button type="submit" loading={sending} disabled={!text.trim()} aria-label="Send" className="h-10 sm:h-10">
-              <SendHorizontal size={16} />
-            </Button>
+            {config?.uploads && !editing && !text.trim() && !uploads.ready.length ? (
+              <VoiceButton onDone={(blob, name, ms) => uploads.add(blob, name, ms)} />
+            ) : (
+              <Button type="submit" loading={sending} disabled={uploads.busy || (!text.trim() && !uploads.ready.length)} aria-label="Send" className="h-10 sm:h-10">
+                <SendHorizontal size={16} />
+              </Button>
+            )}
           </div>
         </form>
       ) : (

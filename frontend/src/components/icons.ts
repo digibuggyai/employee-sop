@@ -73,5 +73,9 @@ export {
   Users,
   Wallet,
   X,
+  Microphone,
+  StopCircle,
+  Files,
+  FileArrowDown,
 } from "@phosphor-icons/react/ssr";
 export type { Icon as LucideIcon } from "@phosphor-icons/react";

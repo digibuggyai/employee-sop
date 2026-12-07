@@ -3,21 +3,44 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { isAdmin, requireAuth } from "../lib/auth.js";
 import { channelMemberIds, emitTo, socketToken } from "../lib/realtime.js";
+import { storageReady, uploadUrl, viewUrl } from "../lib/storage.js";
 
 const router = Router();
 router.use(requireAuth);
 
 const REACTIONS = ["👍", "❤️", "😂", "🎉", "✅", "👀"];
 const personSelect = { id: true, name: true, photoUpdatedAt: true, designation: true } as const;
+const attachmentSelect = { id: true, key: true, name: true, type: true, size: true, durationMs: true, createdAt: true } as const;
 const messageInclude = {
   author: { select: personSelect },
   reactions: { select: { userId: true, emoji: true } },
+  attachments: { select: attachmentSelect, orderBy: { createdAt: "asc" as const } },
 } as const;
+
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const FILE_TYPES = [
+  "image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif",
+  "video/mp4", "video/quicktime", "video/webm",
+  "audio/webm", "audio/mp4", "audio/mpeg", "audio/ogg", "audio/wav", "audio/aac",
+  "application/pdf", "text/plain", "text/csv",
+  "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/zip",
+];
+const viewable = (type: string) => /^(image|video|audio)\//.test(type) || type === "application/pdf";
+
+type AttachmentRow = { id: string; key: string; name: string; type: string; size: number; durationMs: number | null; createdAt: Date };
+const withUrl = async (a: AttachmentRow) => {
+  const { key, ...rest } = a;
+  return { ...rest, url: storageReady() ? await viewUrl(key, a.name, viewable(a.type)) : null };
+};
 
 type MessageRow = Awaited<ReturnType<typeof loadMessage>>;
 const loadMessage = (id: string) => prisma.message.findUniqueOrThrow({ where: { id }, include: messageInclude });
 
-const present = (m: MessageRow) => (m.deletedAt ? { ...m, body: "", reactions: [] } : m);
+const present = async (m: MessageRow) =>
+  m.deletedAt ? { ...m, body: "", reactions: [], attachments: [] } : { ...m, attachments: await Promise.all(m.attachments.map(withUrl)) };
 
 async function canSee(userId: string, channelId: string) {
   const channel = await prisma.channel.findUnique({ where: { id: channelId }, select: { id: true, kind: true, archived: true } });
@@ -32,6 +55,46 @@ async function audience(channelId: string, kind: "CHANNEL" | "DM") {
   const people = await prisma.user.findMany({ where: { active: true }, select: { id: true } });
   return people.map((p) => p.id);
 }
+
+router.get("/config", (_req, res) => {
+  res.json({ uploads: storageReady(), maxFileBytes: MAX_FILE_BYTES, types: FILE_TYPES });
+});
+
+router.post("/uploads", async (req, res) => {
+  if (!storageReady()) return res.status(503).json({ error: "File sharing isn't set up yet" });
+  const parsed = z
+    .object({
+      channelId: z.string().min(1),
+      name: z.string().trim().min(1).max(200),
+      type: z.string().max(120),
+      size: z.number().int().positive(),
+      durationMs: z.number().int().positive().max(3_600_000).optional(),
+    })
+    .safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "That file can't be sent" });
+  const { channelId, name, size, durationMs } = parsed.data;
+  const type = parsed.data.type.split(";")[0].trim().toLowerCase();
+  if (!FILE_TYPES.includes(type)) return res.status(400).json({ error: "That file type can't be shared. Send photos, videos, voice notes, PDFs or Office files." });
+  if (size > MAX_FILE_BYTES) return res.status(400).json({ error: "Files can be at most 25 MB" });
+  const channel = await canSee(req.user!.id, channelId);
+  if (!channel || channel.archived) return res.status(404).json({ error: "Conversation not found" });
+  const safe = name.replace(/[^\w.\- ]/g, "_").slice(-120);
+  const key = `chat/${channelId}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${safe}`;
+  const row = await prisma.messageAttachment.create({ data: { channelId, uploaderId: req.user!.id, key, name, type, size, durationMs: durationMs ?? null } });
+  res.status(201).json({ id: row.id, uploadUrl: await uploadUrl(key, type, size), type });
+});
+
+router.get("/channels/:id/files", async (req, res) => {
+  const channelId = String(req.params.id);
+  if (!(await canSee(req.user!.id, channelId))) return res.status(404).json({ error: "Conversation not found" });
+  const files = await prisma.messageAttachment.findMany({
+    where: { channelId, message: { deletedAt: null } },
+    select: { ...attachmentSelect, uploader: { select: { id: true, name: true } } },
+    orderBy: { createdAt: "desc" },
+    take: 200,
+  });
+  res.json(await Promise.all(files.map(async ({ uploader, ...a }) => ({ ...(await withUrl(a)), uploader }))));
+});
 
 router.get("/socket-token", (req, res) => {
   res.json({ token: socketToken(req.user!.id) });
@@ -142,7 +205,7 @@ router.get("/channels/:id/messages", async (req, res) => {
     orderBy: { createdAt: "desc" },
     take: limit,
   });
-  res.json({ messages: messages.reverse().map(present), hasMore: messages.length === limit });
+  res.json({ messages: await Promise.all(messages.reverse().map(present)), hasMore: messages.length === limit });
 });
 
 router.post("/channels/:id/read", async (req, res) => {
@@ -164,11 +227,23 @@ router.post("/channels/:id/messages", async (req, res) => {
   const channel = await canSee(me, channelId);
   if (!channel) return res.status(404).json({ error: "Conversation not found" });
   if (channel.archived) return res.status(400).json({ error: "This channel is archived" });
-  const parsed = z.object({ body: z.string().trim().min(1, "Write a message").max(4000, "That message is too long") }).safeParse(req.body);
+  const parsed = z
+    .object({
+      body: z.string().trim().max(4000, "That message is too long").default(""),
+      attachmentIds: z.array(z.string()).max(10, "Send at most 10 files at once").default([]),
+    })
+    .safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
+  const { body, attachmentIds } = parsed.data;
+  if (!body && !attachmentIds.length) return res.status(400).json({ error: "Write a message" });
+  if (attachmentIds.length) {
+    const mine = await prisma.messageAttachment.count({ where: { id: { in: attachmentIds }, uploaderId: me, channelId, messageId: null } });
+    if (mine !== attachmentIds.length) return res.status(400).json({ error: "Some files didn't finish uploading. Try again." });
+  }
 
   const now = new Date();
-  const created = await prisma.message.create({ data: { channelId, authorId: me, body: parsed.data.body, createdAt: now } });
+  const created = await prisma.message.create({ data: { channelId, authorId: me, body, createdAt: now } });
+  if (attachmentIds.length) await prisma.messageAttachment.updateMany({ where: { id: { in: attachmentIds } }, data: { messageId: created.id } });
   await prisma.$transaction([
     prisma.channel.update({ where: { id: channelId }, data: { lastMessageAt: now } }),
     prisma.channelMember.upsert({
@@ -177,13 +252,13 @@ router.post("/channels/:id/messages", async (req, res) => {
       update: { lastReadAt: now },
     }),
   ]);
-  const message = present(await loadMessage(created.id));
+  const message = await present(await loadMessage(created.id));
   emitTo(await audience(channelId, channel.kind), "message:new", message);
   res.status(201).json(message);
 });
 
 async function broadcastUpdate(messageId: string) {
-  const message = present(await loadMessage(messageId));
+  const message = await present(await loadMessage(messageId));
   const channel = await prisma.channel.findUniqueOrThrow({ where: { id: message.channelId }, select: { kind: true } });
   emitTo(await audience(message.channelId, channel.kind), "message:update", message);
   return message;
