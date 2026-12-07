@@ -198,7 +198,7 @@ export function VoiceButton({ onDone, disabled }: { onDone: (blob: Blob, name: s
   }
 
   return recording ? (
-    <button type="button" onClick={stop} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-red-600 px-3 text-sm font-medium text-white">
+    <button type="button" onClick={stop} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-red-600 px-4 text-sm font-medium text-white shadow-sm">
       <StopCircle size={18} /> <span className="tabular-nums">{fmtClock(elapsed)}</span>
     </button>
   ) : (
@@ -208,9 +208,9 @@ export function VoiceButton({ onDone, disabled }: { onDone: (blob: Blob, name: s
       disabled={disabled}
       aria-label="Record a voice note"
       title="Record a voice note"
-      className="grid size-10 shrink-0 place-items-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-40"
+      className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-700 text-white shadow-sm transition hover:bg-brand-800 disabled:opacity-40"
     >
-      <Microphone size={19} />
+      <Microphone size={20} weight="fill" />
     </button>
   );
 }

@@ -73,6 +73,7 @@ export {
   Users,
   Wallet,
   X,
+  Checks,
   Microphone,
   StopCircle,
   Files,

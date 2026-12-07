@@ -58,6 +58,10 @@ body {
   --surface-raised: #ffffff;
   --line: oklch(91% 0.003 90);
   --line-strong: oklch(85% 0.003 90);
+  --chat-bg: #eef1f6;
+  --bubble-mine: #d6e4ff;
+  --bubble-other: #ffffff;
+  --tick-read: #1d6ff2;
 }
 
 @utility glass {
@@ -95,6 +99,10 @@ body {
   --surface-raised: #1d1e22;
   --line: #26272c;
   --line-strong: #33343a;
+  --chat-bg: #0c0d10;
+  --bubble-mine: #1b3a6b;
+  --bubble-other: #1f2025;
+  --tick-read: #6ea8ff;
   --color-white: #17181b;
   --color-black: #fff;
   --color-canvas: #0f1012;
@@ -268,4 +276,19 @@ body {
 
 dialog::backdrop {
   background: rgb(0 0 0 / 0.45);
+}
+
+.chat-wallpaper {
+  background-color: var(--chat-bg);
+  background-image: radial-gradient(rgb(120 130 150 / 0.12) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+@keyframes typing-dot {
+  0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+
+.typing-dot {
+  animation: typing-dot 1.2s infinite ease-in-out;
 }

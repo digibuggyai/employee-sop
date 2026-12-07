@@ -117,13 +117,15 @@ router.get("/channels", async (req, res) => {
       const unread = mine
         ? await prisma.message.count({ where: { channelId: c.id, deletedAt: null, authorId: { not: me }, createdAt: { gt: mine.lastReadAt } } })
         : 0;
-      const other = c.kind === "DM" ? (c.members.find((m) => m.userId !== me)?.user ?? c.members[0]?.user) : null;
+      const otherMember = c.kind === "DM" ? (c.members.find((m) => m.userId !== me) ?? c.members[0]) : null;
+      const other = otherMember?.user ?? null;
       return {
         id: c.id,
         kind: c.kind,
         name: c.kind === "DM" ? (other?.name ?? "Direct message") : c.name,
         topic: c.topic,
         other,
+        otherReadAt: otherMember && otherMember.userId !== me ? otherMember.lastReadAt : null,
         joined: !!mine,
         memberCount: c.members.length,
         unread,
@@ -213,11 +215,14 @@ router.post("/channels/:id/read", async (req, res) => {
   const me = req.user!.id;
   if (!(await canSee(me, channelId))) return res.status(404).json({ error: "Conversation not found" });
   if (req.get("x-view-as")) return res.json({ ok: true });
+  const at = new Date();
   await prisma.channelMember.upsert({
     where: { channelId_userId: { channelId, userId: me } },
-    create: { channelId, userId: me },
-    update: { lastReadAt: new Date() },
+    create: { channelId, userId: me, lastReadAt: at },
+    update: { lastReadAt: at },
   });
+  const channel = await prisma.channel.findUnique({ where: { id: channelId }, select: { kind: true } });
+  if (channel?.kind === "DM") emitTo((await channelMemberIds(channelId)).filter((id) => id !== me), "channel:read", { channelId, userId: me, at });
   res.json({ ok: true });
 });
 

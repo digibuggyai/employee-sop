@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Files, Hash, MessageSquarePlus, Paperclip, PencilLine, Plus, Search, SendHorizontal, SmilePlus, Trash2 } from "@/components/icons";
+import { ArrowLeft, Check, Checks, Files, Hash, MessageSquarePlus, Paperclip, PencilLine, Plus, Search, SendHorizontal, SmilePlus, Trash2, X } from "@/components/icons";
 import { AttachmentView, FilesDialog, PendingList, VoiceButton, useChatUploads, type ChatAttachment, type ChatConfig } from "@/components/ChatFiles";
 import Avatar from "@/components/Avatar";
 import { useAuth } from "@/components/AuthProvider";
@@ -21,6 +21,7 @@ type Channel = {
   name: string | null;
   topic: string | null;
   other: Person | null;
+  otherReadAt: string | null;
   joined: boolean;
   memberCount: number;
   unread: number;
@@ -106,6 +107,9 @@ export default function ChatPage() {
         setTimeout(() => setTyping((prev) => ({ ...prev, [channelId]: (prev[channelId] ?? []).filter((x) => x !== userId) })), 4000);
       };
       const onChanged = () => loadChannels();
+      const onRead = ({ channelId, at }: { channelId: string; userId: string; at: string }) =>
+        setChannels((list) => list?.map((c) => (c.id === channelId ? { ...c, otherReadAt: at } : c)) ?? list);
+      s.on("channel:read", onRead);
       s.on("message:new", onNew);
       s.on("message:update", onUpdate);
       s.on("typing", onTyping);
@@ -115,6 +119,7 @@ export default function ChatPage() {
         s.off("message:update", onUpdate);
         s.off("typing", onTyping);
         s.off("channels:changed", onChanged);
+        s.off("channel:read", onRead);
       };
     });
     return () => off();
@@ -136,8 +141,8 @@ export default function ChatPage() {
   return (
     <div className="-mx-4 -mt-4 flex h-[calc(100dvh-12rem)] overflow-hidden border-zinc-200 sm:mx-0 sm:mt-0 sm:rounded-lg sm:border md:h-[calc(100dvh-8rem)]">
       <aside className={`glass w-full shrink-0 flex-col border-0 border-r md:flex md:w-72 ${activeId ? "hidden" : "flex"}`}>
-        <div className="flex items-center justify-between gap-2 border-b border-zinc-100 px-4 py-3">
-          <h1 className="text-base font-semibold text-zinc-900">Chat</h1>
+        <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
+          <h1 className="text-xl font-semibold tracking-tight text-zinc-900">Chats</h1>
           <div className="flex gap-1">
             {isAdmin(user) && !previewing && (
               <IconButton label="New channel" onClick={() => setNewChannel(true)}>
@@ -151,10 +156,10 @@ export default function ChatPage() {
             )}
           </div>
         </div>
-        <div className="border-b border-zinc-100 px-3 py-2">
-          <label className="flex items-center gap-2 rounded-md bg-zinc-100 px-2.5">
-            <Search size={14} className="text-zinc-400" />
-            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a chat" className="h-9 w-full bg-transparent text-base outline-none sm:h-8 sm:text-sm" />
+        <div className="px-3 pb-2">
+          <label className="flex items-center gap-2 rounded-full bg-zinc-100 px-3.5 ring-brand-600/30 focus-within:ring-2">
+            <Search size={16} className="text-zinc-400" />
+            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search chats" className="h-10 w-full bg-transparent text-base outline-none sm:h-9 sm:text-sm" />
           </label>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto py-2">
@@ -168,13 +173,13 @@ export default function ChatPage() {
               <ListSection title="Channels">
                 {groupChannels.length === 0 && <p className="px-4 py-1 text-[13px] text-zinc-400">{isAdmin(user) ? "Create the first channel with +" : "No channels yet"}</p>}
                 {groupChannels.map((c) => (
-                  <ChannelRow key={c.id} c={c} active={c.id === activeId} onOpen={() => setActiveId(c.id)} />
+                  <ChannelRow key={c.id} c={c} meId={user?.id ?? ""} active={c.id === activeId} onOpen={() => setActiveId(c.id)} />
                 ))}
               </ListSection>
               <ListSection title="Direct messages">
                 {dms.length === 0 && <p className="px-4 py-1 text-[13px] text-zinc-400">Start one with the message button</p>}
                 {dms.map((c) => (
-                  <ChannelRow key={c.id} c={c} active={c.id === activeId} onOpen={() => setActiveId(c.id)} />
+                  <ChannelRow key={c.id} c={c} meId={user?.id ?? ""} active={c.id === activeId} onOpen={() => setActiveId(c.id)} />
                 ))}
               </ListSection>
             </>
@@ -182,7 +187,7 @@ export default function ChatPage() {
         </div>
       </aside>
 
-      <section className={`min-w-0 flex-1 flex-col bg-[var(--surface)] md:flex ${activeId ? "flex" : "hidden"}`}>
+      <section className={`chat-wallpaper min-w-0 flex-1 flex-col md:flex ${activeId ? "flex" : "hidden"}`}>
         {activeId && channels ? (
           active ? (
             <Conversation
@@ -199,8 +204,14 @@ export default function ChatPage() {
             <EmptyState icon={Hash} title="Conversation not found" />
           )
         ) : (
-          <div className="grid flex-1 place-items-center">
-            <EmptyState icon={MessageSquarePlus} title="Pick a chat" description="Choose a channel or a person on the left, or start a new message." />
+          <div className="grid flex-1 place-items-center p-6">
+            <div className="max-w-xs rounded-2xl bg-[var(--surface)] px-6 py-8 text-center shadow-sm">
+              <span className="mx-auto grid size-14 place-items-center rounded-full bg-brand-50 text-brand-700">
+                <MessageSquarePlus size={28} />
+              </span>
+              <p className="mt-4 text-base font-semibold text-zinc-900">Digibuggy Chat</p>
+              <p className="mt-1 text-[13px] text-zinc-500">Pick a conversation on the left, or start a new message with a teammate.</p>
+            </div>
           </div>
         )}
       </section>
@@ -222,37 +233,50 @@ export default function ChatPage() {
 function ListSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mb-3">
-      <p className="px-4 pb-1 text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">{title}</p>
+      <p className="px-5 pt-1 pb-1.5 text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">{title}</p>
       <ul>{children}</ul>
     </div>
   );
 }
 
-function ChannelRow({ c, active, onOpen }: { c: Channel; active: boolean; onOpen: () => void }) {
+const listTime = (iso: string) => {
+  const key = dayKey(iso);
+  if (key === dayKey(new Date().toISOString())) return fmtTime(iso);
+  if (key === dayKey(new Date(Date.now() - 864e5).toISOString())) return "Yesterday";
+  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+};
+
+function ChannelRow({ c, meId, active, onOpen }: { c: Channel; meId: string; active: boolean; onOpen: () => void }) {
+  const last = c.lastMessage;
+  const who = last ? (last.author.id === meId ? "You: " : c.kind === "CHANNEL" ? `${last.author.name.split(" ")[0]}: ` : "") : "";
   return (
     <li>
       <button
         type="button"
         onClick={onOpen}
-        className={`flex w-full items-center gap-2.5 px-4 py-2 text-left transition ${active ? "bg-brand-50" : "hover:bg-zinc-50"}`}
+        className={`mx-2 flex w-[calc(100%-1rem)] items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition ${active ? "bg-brand-50" : "hover:bg-zinc-50"}`}
       >
         {c.kind === "DM" && c.other ? (
-          <Avatar person={c.other} size="sm" profile={false} />
+          <Avatar person={c.other} size="md" profile={false} />
         ) : (
-          <span className="grid size-8 shrink-0 place-items-center rounded-md bg-zinc-100 text-zinc-500">
-            <Hash size={15} />
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700">
+            <Hash size={17} weight="bold" />
           </span>
         )}
         <span className="min-w-0 flex-1">
-          <span className={`block truncate text-sm ${c.unread ? "font-semibold text-zinc-900" : "text-zinc-800"}`}>{channelLabel(c)}</span>
-          {c.lastMessage && (
-            <span className="block truncate text-xs text-zinc-500">
-              {c.kind === "CHANNEL" ? `${c.lastMessage.author.name.split(" ")[0]}: ` : ""}
-              {c.lastMessage.body || "Sent a file"}
+          <span className="flex items-baseline justify-between gap-2">
+            <span className={`truncate text-[14.5px] ${c.unread ? "font-semibold text-zinc-900" : "font-medium text-zinc-800"}`}>{channelLabel(c)}</span>
+            {last && <span className={`shrink-0 text-[11px] tabular-nums ${c.unread ? "font-semibold text-brand-700" : "text-zinc-400"}`}>{listTime(last.createdAt)}</span>}
+          </span>
+          <span className="mt-0.5 flex items-center justify-between gap-2">
+            <span className={`truncate text-[13px] ${c.unread ? "text-zinc-700" : "text-zinc-500"}`}>
+              {last ? `${who}${last.body || "Sent a file"}` : c.kind === "CHANNEL" ? (c.topic ?? "No messages yet") : "Say hello"}
             </span>
-          )}
+            {c.unread > 0 && (
+              <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-brand-700 px-1.5 text-[11px] font-semibold text-white tabular-nums">{c.unread > 99 ? "99+" : c.unread}</span>
+            )}
+          </span>
         </span>
-        {c.unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand-700 px-1.5 text-[11px] font-semibold text-white">{c.unread}</span>}
       </button>
     </li>
   );
@@ -421,28 +445,36 @@ function Conversation({
 
   const typingLabel = typingIds.length ? (typingIds.length === 1 ? "Someone is typing…" : `${typingIds.length} people are typing…`) : "";
 
+  const isDm = channel.kind === "DM";
+  const readAt = channel.otherReadAt ? Date.parse(channel.otherReadAt) : 0;
+  const subtitle = typingIds.length
+    ? isDm
+      ? "typing…"
+      : typingLabel
+    : isDm
+      ? (channel.other?.designation ?? "Direct message")
+      : (channel.topic ?? `${channel.memberCount} member${channel.memberCount === 1 ? "" : "s"}`);
+
   return (
     <>
-      <header className="flex items-center gap-2 border-b border-zinc-100 px-3 py-2.5 sm:px-4">
+      <header className="flex items-center gap-2.5 border-b border-zinc-200/70 bg-[var(--surface)] px-2 py-2 sm:px-4 sm:py-2.5">
         <IconButton label="Back to chats" onClick={onBack} className="md:hidden">
-          <ArrowLeft size={18} />
+          <ArrowLeft size={20} />
         </IconButton>
-        {channel.kind === "DM" && channel.other ? (
-          <Avatar person={channel.other} size="sm" />
+        {isDm && channel.other ? (
+          <Avatar person={channel.other} size="md" />
         ) : (
-          <span className="grid size-8 place-items-center rounded-md bg-zinc-100 text-zinc-500">
-            <Hash size={15} />
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700">
+            <Hash size={17} weight="bold" />
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-zinc-900">{channelLabel(channel)}</p>
-          <p className="truncate text-xs text-zinc-500">
-            {channel.kind === "DM" ? (channel.other?.designation ?? "Direct message") : (channel.topic ?? `${channel.memberCount} member${channel.memberCount === 1 ? "" : "s"}`)}
-          </p>
+          <p className="truncate text-[15px] font-semibold text-zinc-900">{channelLabel(channel)}</p>
+          <p className={`truncate text-xs ${typingIds.length ? "font-medium text-emerald-600" : "text-zinc-500"}`}>{subtitle}</p>
         </div>
         {config?.uploads && (
           <IconButton label="Shared files" onClick={() => setFilesOpen(true)}>
-            <Files size={18} />
+            <Files size={19} />
           </IconButton>
         )}
       </header>
@@ -454,188 +486,239 @@ function Conversation({
           const el = e.currentTarget;
           nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
         }}
-        className="min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-4"
+        className="chat-wallpaper min-h-0 flex-1 overflow-y-auto px-2.5 py-3 sm:px-6"
       >
         {!messages ? (
-          <Skeleton className="h-40" />
+          <div className="space-y-3 p-2">
+            <Skeleton className="h-10 w-2/3" />
+            <Skeleton className="ml-auto h-10 w-1/2" />
+          </div>
         ) : messages.length === 0 ? (
           <div className="grid h-full place-items-center">
-            <EmptyState compact icon={MessageSquarePlus} title="No messages yet" description="Say hello to start the conversation." />
+            <div className="rounded-xl bg-[var(--surface)] px-6 py-5 text-center shadow-sm">
+              <p className="text-sm font-medium text-zinc-900">No messages yet</p>
+              <p className="mt-1 text-[13px] text-zinc-500">Say hello to start the conversation.</p>
+            </div>
           </div>
         ) : (
           <>
             {hasMore && (
               <div className="mb-3 text-center">
-                <Button size="sm" variant="secondary" onClick={loadOlder}>
+                <button type="button" onClick={loadOlder} className="rounded-full bg-[var(--surface)] px-3 py-1 text-xs font-medium text-zinc-600 shadow-sm hover:text-zinc-900">
                   Load older messages
-                </Button>
+                </button>
               </div>
             )}
             {messages.map((m, i) => {
               const prev = messages[i - 1];
               const newDay = !prev || dayKey(prev.createdAt) !== dayKey(m.createdAt);
-              const grouped = !newDay && prev && prev.author.id === m.author.id && Date.parse(m.createdAt) - Date.parse(prev.createdAt) < 5 * 60_000;
+              const grouped = !newDay && !!prev && prev.author.id === m.author.id && Date.parse(m.createdAt) - Date.parse(prev.createdAt) < 5 * 60_000;
               const mine = m.author.id === meId;
+              const showAuthor = !isDm && !mine && !grouped;
               const counts = REACTIONS.map((e) => ({ e, users: m.reactions.filter((r) => r.emoji === e).map((r) => r.userId) })).filter((x) => x.users.length);
+              const read = mine && isDm && readAt >= Date.parse(m.createdAt);
+              const onlyMedia = !m.body && m.attachments?.length > 0 && m.attachments.every((a) => /^(image|video)\//.test(a.type));
               return (
                 <Fragment key={m.id}>
                   {newDay && (
-                    <div className="my-3 flex items-center gap-3 text-[11px] font-medium text-zinc-500">
-                      <span className="h-px flex-1 bg-zinc-200" />
-                      {dayTitle(m.createdAt)}
-                      <span className="h-px flex-1 bg-zinc-200" />
+                    <div className="sticky top-0 z-[1] my-3 flex justify-center">
+                      <span className="rounded-full bg-[var(--surface)] px-3 py-1 text-[11px] font-medium text-zinc-600 shadow-sm">{dayTitle(m.createdAt)}</span>
                     </div>
                   )}
-                  <div className={`group relative flex gap-2.5 rounded-md px-1.5 py-0.5 hover:bg-zinc-50 ${grouped ? "" : "mt-2"}`}>
-                    <div className="w-8 shrink-0">{!grouped && <Avatar person={m.author} size="sm" />}</div>
-                    <div className="min-w-0 flex-1">
-                      {!grouped && (
-                        <p className="flex items-baseline gap-2">
-                          <span className="text-sm font-semibold text-zinc-900">{m.author.name}</span>
-                          <span className="text-[11px] text-zinc-400">{fmtTime(m.createdAt)}</span>
-                        </p>
-                      )}
-                      {m.deletedAt ? (
-                        <p className="text-sm text-zinc-400 italic">Message deleted</p>
-                      ) : (
-                        <>
-                          {m.body && (
-                            <p className="text-sm break-words whitespace-pre-wrap text-zinc-800">
-                              {m.body}
-                              {m.editedAt && <span className="ml-1 text-[11px] text-zinc-400">(edited)</span>}
-                            </p>
-                          )}
-                          {m.attachments?.length > 0 && (
-                            <div className="mt-1 flex flex-col gap-1.5">
-                              {m.attachments.map((a) => (
-                                <AttachmentView key={a.id} a={a} />
-                              ))}
-                            </div>
-                          )}
-                        </>
-                      )}
+                  <div className={`flex items-end gap-1.5 ${mine ? "justify-end" : "justify-start"} ${grouped ? "mt-0.5" : "mt-2.5"}`}>
+                    {!isDm && !mine && <div className="w-8 shrink-0 self-start">{!grouped && <Avatar person={m.author} size="sm" />}</div>}
+                    <div className={`group relative max-w-[82%] sm:max-w-[68%] ${counts.length ? "mb-3" : ""}`}>
+                      <div
+                        className={`relative rounded-2xl shadow-[0_1px_0.5px_rgb(0_0_0/0.08)] ${onlyMedia ? "p-1" : "px-3 py-1.5"} ${
+                          mine ? "bg-[var(--bubble-mine)]" : "bg-[var(--bubble-other)]"
+                        } ${!grouped ? (mine ? "rounded-tr-sm" : "rounded-tl-sm") : ""}`}
+                      >
+                        {!grouped && (
+                          <span
+                            aria-hidden
+                            className={`absolute top-0 size-2.5 ${mine ? "-right-1.5 bg-[var(--bubble-mine)] [clip-path:polygon(0_0,100%_0,0_100%)]" : "-left-1.5 bg-[var(--bubble-other)] [clip-path:polygon(0_0,100%_0,100%_100%)]"}`}
+                          />
+                        )}
+                        {showAuthor && <p className={`text-xs font-semibold text-brand-700 ${onlyMedia ? "px-2 pt-1" : ""}`}>{m.author.name}</p>}
+                        {m.deletedAt ? (
+                          <p className="pr-12 text-sm text-zinc-400 italic">This message was deleted</p>
+                        ) : (
+                          <>
+                            {m.attachments?.length > 0 && (
+                              <div className={`flex flex-col gap-1 ${m.body ? "mb-1 pt-1" : ""}`}>
+                                {m.attachments.map((a) => (
+                                  <AttachmentView key={a.id} a={a} />
+                                ))}
+                              </div>
+                            )}
+                            {m.body && <p className="text-[14.5px] leading-snug break-words whitespace-pre-wrap text-zinc-900">{m.body}<span className="inline-block w-16" /></p>}
+                          </>
+                        )}
+                        <span
+                          className={`flex items-center justify-end gap-1 text-[10.5px] tabular-nums ${
+                            onlyMedia ? "absolute right-2.5 bottom-2 rounded-full bg-black/45 px-1.5 py-0.5 text-white" : "-mt-3.5 float-right ml-2 translate-y-1 text-zinc-500"
+                          }`}
+                        >
+                          {m.editedAt && !m.deletedAt && <span>edited</span>}
+                          {fmtTime(m.createdAt)}
+                          {mine && isDm && !m.deletedAt && (read ? <Checks size={15} weight="bold" className="text-[var(--tick-read)]" /> : <Check size={14} weight="bold" />)}
+                        </span>
+                        <span className="clear-both block" />
+                      </div>
                       {counts.length > 0 && (
-                        <div className="mt-1 flex flex-wrap gap-1">
+                        <div className={`absolute -bottom-3 flex gap-0.5 ${mine ? "right-2" : "left-2"}`}>
                           {counts.map(({ e, users }) => (
                             <button
                               key={e}
                               type="button"
                               disabled={!canWrite}
                               onClick={() => react(m, e)}
-                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${users.includes(meId) ? "border-brand-600/40 bg-brand-50 text-brand-700" : "border-zinc-200 text-zinc-600"}`}
+                              className={`inline-flex items-center gap-0.5 rounded-full border px-1.5 py-px text-xs shadow-sm ${
+                                users.includes(meId) ? "border-brand-600/40 bg-brand-50 text-brand-700" : "border-zinc-200 bg-[var(--surface)] text-zinc-600"
+                              }`}
                             >
                               <span>{e}</span>
-                              <span className="tabular-nums">{users.length}</span>
+                              {users.length > 1 && <span className="tabular-nums">{users.length}</span>}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {canWrite && !m.deletedAt && (
+                        <div
+                          className={`absolute top-1/2 hidden -translate-y-1/2 gap-0.5 rounded-full border border-zinc-200 bg-[var(--surface-raised)] p-0.5 shadow-sm group-hover:flex focus-within:flex ${
+                            mine ? "right-full mr-1.5" : "left-full ml-1.5"
+                          }`}
+                        >
+                          <IconButton label="React" onClick={() => setPicker(picker === m.id ? null : m.id)} className="size-7 rounded-full sm:size-7">
+                            <SmilePlus size={15} />
+                          </IconButton>
+                          {mine && m.body && (
+                            <IconButton
+                              label="Edit"
+                              onClick={() => {
+                                setEditing(m);
+                                setText(m.body);
+                              }}
+                              className="size-7 rounded-full sm:size-7"
+                            >
+                              <PencilLine size={15} />
+                            </IconButton>
+                          )}
+                          {(mine || canModerate) && (
+                            <IconButton label="Delete" tone="danger" onClick={() => remove(m)} className="size-7 rounded-full sm:size-7">
+                              <Trash2 size={15} />
+                            </IconButton>
+                          )}
+                        </div>
+                      )}
+                      {picker === m.id && (
+                        <div className={`absolute -top-11 z-10 flex gap-0.5 rounded-full border border-zinc-200 bg-[var(--surface-raised)] px-1.5 py-1 shadow-lg ${mine ? "right-0" : "left-0"}`}>
+                          {REACTIONS.map((e) => (
+                            <button key={e} type="button" onClick={() => react(m, e)} className="rounded-full px-1 text-xl transition hover:scale-125">
+                              {e}
                             </button>
                           ))}
                         </div>
                       )}
                     </div>
-                    {canWrite && !m.deletedAt && (
-                      <div className="absolute -top-3 right-2 hidden gap-0.5 rounded-md border border-zinc-200 bg-[var(--surface-raised)] p-0.5 shadow-sm group-hover:flex focus-within:flex">
-                        <IconButton label="React" onClick={() => setPicker(picker === m.id ? null : m.id)} className="size-7 sm:size-7">
-                          <SmilePlus size={14} />
-                        </IconButton>
-                        {mine && m.body && (
-                          <IconButton
-                            label="Edit"
-                            onClick={() => {
-                              setEditing(m);
-                              setText(m.body);
-                            }}
-                            className="size-7 sm:size-7"
-                          >
-                            <PencilLine size={14} />
-                          </IconButton>
-                        )}
-                        {(mine || canModerate) && (
-                          <IconButton label="Delete" tone="danger" onClick={() => remove(m)} className="size-7 sm:size-7">
-                            <Trash2 size={14} />
-                          </IconButton>
-                        )}
-                      </div>
-                    )}
-                    {picker === m.id && (
-                      <div className="absolute -top-11 right-2 z-10 flex gap-1 rounded-full border border-zinc-200 bg-[var(--surface-raised)] px-2 py-1 shadow-md">
-                        {REACTIONS.map((e) => (
-                          <button key={e} type="button" onClick={() => react(m, e)} className="rounded-full px-1 text-lg hover:bg-zinc-100">
-                            {e}
-                          </button>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 </Fragment>
               );
             })}
+            {typingIds.length > 0 && (
+              <div className="mt-2.5 flex">
+                <span className="flex items-center gap-1 rounded-2xl rounded-tl-sm bg-[var(--bubble-other)] px-3.5 py-3 shadow-[0_1px_0.5px_rgb(0_0_0/0.08)]">
+                  {[0, 1, 2].map((d) => (
+                    <span key={d} className="typing-dot size-1.5 rounded-full bg-zinc-500" style={{ animationDelay: `${d * 0.15}s` }} />
+                  ))}
+                </span>
+              </div>
+            )}
           </>
         )}
       </div>
 
       {canWrite ? (
-        <form onSubmit={send} className="border-t border-zinc-100 px-3 pt-2 pb-3 sm:px-4">
-          <p className="h-4 text-[11px] text-zinc-500">{typingLabel}</p>
+        <form onSubmit={send} className="chat-wallpaper px-2 pt-1 pb-2 sm:px-4 sm:pb-3">
           {editing && (
-            <p className="mb-1 flex items-center justify-between text-xs text-amber-700">
-              Editing your message
-              <button
-                type="button"
-                className="font-medium underline"
+            <div className="mb-1.5 flex items-center justify-between gap-2 rounded-xl border-l-4 border-amber-500 bg-[var(--surface)] px-3 py-1.5 shadow-sm">
+              <span className="min-w-0">
+                <span className="block text-xs font-semibold text-amber-700">Editing message</span>
+                <span className="block truncate text-xs text-zinc-500">{editing.body}</span>
+              </span>
+              <IconButton
+                label="Cancel editing"
                 onClick={() => {
                   setEditing(null);
                   setText("");
                 }}
+                className="size-7 sm:size-7"
               >
-                Cancel
-              </button>
-            </p>
+                <X size={15} />
+              </IconButton>
+            </div>
           )}
-          {!editing && <PendingList pending={uploads.pending} onRemove={uploads.remove} />}
+          {!editing && uploads.pending.length > 0 && (
+            <div className="mb-1.5 rounded-xl bg-[var(--surface)] p-2 pb-0 shadow-sm">
+              <PendingList pending={uploads.pending} onRemove={uploads.remove} />
+            </div>
+          )}
           <div className="flex items-end gap-1.5 sm:gap-2">
-            {config?.uploads && !editing && (
-              <>
-                <input
-                  ref={fileInput}
-                  type="file"
-                  multiple
-                  hidden
-                  accept={config.types.join(",")}
-                  onChange={(e) => {
-                    Array.from(e.target.files ?? []).forEach((f) => uploads.add(f, f.name));
-                    e.target.value = "";
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => fileInput.current?.click()}
-                  aria-label="Attach files"
-                  title="Attach photos, videos or files"
-                  className="grid size-10 shrink-0 place-items-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900"
-                >
-                  <Paperclip size={19} />
-                </button>
-              </>
-            )}
-            <textarea
-              rows={1}
-              value={text}
-              onChange={(e) => onType(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  send();
-                }
-              }}
-              placeholder={`Message ${channelLabel(channel)}`}
-              maxLength={4000}
-              className={`${inputClass} max-h-40 min-h-10 resize-none`}
-            />
-            {config?.uploads && !editing && !text.trim() && !uploads.ready.length ? (
+            <div className="flex min-h-11 flex-1 items-end rounded-3xl bg-[var(--surface)] py-0.5 pr-1.5 pl-1 shadow-sm ring-1 ring-zinc-200/70">
+              {config?.uploads && !editing && (
+                <>
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    multiple
+                    hidden
+                    accept={config.types.join(",")}
+                    onChange={(e) => {
+                      Array.from(e.target.files ?? []).forEach((f) => uploads.add(f, f.name));
+                      e.target.value = "";
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInput.current?.click()}
+                    aria-label="Attach files"
+                    title="Attach photos, videos or files"
+                    className="grid size-10 shrink-0 place-items-center rounded-full text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900"
+                  >
+                    <Paperclip size={20} />
+                  </button>
+                </>
+              )}
+              <textarea
+                rows={1}
+                value={text}
+                onChange={(e) => {
+                  onType(e.target.value);
+                  e.target.style.height = "auto";
+                  e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`;
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+                placeholder="Type a message"
+                maxLength={4000}
+                className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2 py-2.5 text-base leading-snug text-ink outline-none placeholder:text-zinc-400 sm:text-[14.5px]"
+              />
+            </div>
+            {config?.uploads && !editing && !text.trim() && !uploads.ready.length && !uploads.busy ? (
               <VoiceButton onDone={(blob, name, ms) => uploads.add(blob, name, ms)} />
             ) : (
-              <Button type="submit" loading={sending} disabled={uploads.busy || (!text.trim() && !uploads.ready.length)} aria-label="Send" className="h-10 sm:h-10">
-                <SendHorizontal size={16} />
-              </Button>
+              <button
+                type="submit"
+                disabled={sending || uploads.busy || (!text.trim() && !uploads.ready.length)}
+                aria-label={editing ? "Save" : "Send"}
+                className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-700 text-white shadow-sm transition hover:bg-brand-800 disabled:opacity-50"
+              >
+                {editing ? <Check size={20} weight="bold" /> : <SendHorizontal size={19} weight="fill" />}
+              </button>
             )}
           </div>
         </form>
