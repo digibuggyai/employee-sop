@@ -73,6 +73,7 @@ export {
   Users,
   Wallet,
   X,
+  Bell,
   Checks,
   Microphone,
   StopCircle,

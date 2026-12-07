@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 import AppShell from "@/components/AppShell";
+import ChatAlerts from "@/components/ChatAlerts";
 import { AuthProvider } from "@/components/AuthProvider";
 import { FeedbackProvider } from "@/components/Feedback";
 import { PendingProvider } from "@/components/Pending";
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <PresenceProvider>
                   <ProfileProvider>
                     <AppShell>{children}</AppShell>
+                    <ChatAlerts />
                   </ProfileProvider>
                 </PresenceProvider>
               </NotificationsProvider>

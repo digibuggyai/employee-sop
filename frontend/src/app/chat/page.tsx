@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, Checks, Files, Hash, MessageSquarePlus, Paperclip, PencilLine, Plus, Search, SendHorizontal, SmilePlus, Trash2, X } from "@/components/icons";
+import { ArrowLeft, Bell, Check, Checks, Files, Hash, MessageSquarePlus, Paperclip, PencilLine, Plus, Search, SendHorizontal, SmilePlus, Trash2, Users, X } from "@/components/icons";
 import { AttachmentView, FilesDialog, PendingList, VoiceButton, useChatUploads, type ChatAttachment, type ChatConfig } from "@/components/ChatFiles";
 import Avatar from "@/components/Avatar";
 import { useAuth } from "@/components/AuthProvider";
@@ -13,6 +13,8 @@ import { api, isAdmin } from "@/lib/api";
 import { chatSocket, realtimeEnabled } from "@/lib/chatSocket";
 import { fmtTime } from "@/lib/format";
 import { usePreviewing } from "@/components/WorkNotes";
+import { ChannelInfoDialog, PeoplePicker, loadPeople, type ChatPerson } from "@/components/ChatChannelAdmin";
+import { alertsSupported } from "@/components/ChatAlerts";
 
 type Person = { id: string; name: string; photoUpdatedAt?: string | null; designation?: string | null };
 type Channel = {
@@ -170,6 +172,7 @@ export default function ChatPage() {
             </div>
           ) : (
             <>
+              <AlertsPrompt />
               <ListSection title="Channels">
                 {groupChannels.length === 0 && <p className="px-4 py-1 text-[13px] text-zinc-400">{isAdmin(user) ? "Create the first channel with +" : "No channels yet"}</p>}
                 {groupChannels.map((c) => (
@@ -196,6 +199,11 @@ export default function ChatPage() {
               meId={user?.id ?? ""}
               canWrite={!previewing}
               canModerate={isAdmin(user) && !previewing}
+              isAdminUser={isAdmin(user)}
+              onDeleted={() => {
+                setActiveId(null);
+                loadChannels();
+              }}
               typingIds={typingNames}
               onBack={() => setActiveId(null)}
               onRead={loadChannels}
@@ -288,6 +296,8 @@ function Conversation({
   canWrite,
   canModerate,
   typingIds,
+  isAdminUser,
+  onDeleted,
   onBack,
   onRead,
 }: {
@@ -296,6 +306,8 @@ function Conversation({
   canWrite: boolean;
   canModerate: boolean;
   typingIds: string[];
+  isAdminUser: boolean;
+  onDeleted: () => void;
   onBack: () => void;
   onRead: () => void;
 }) {
@@ -309,6 +321,7 @@ function Conversation({
   const [picker, setPicker] = useState<string | null>(null);
   const [config, setConfig] = useState<ChatConfig | null>(null);
   const [filesOpen, setFilesOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const uploads = useChatUploads(channel.id, config);
   const scroller = useRef<HTMLDivElement>(null);
@@ -468,7 +481,12 @@ function Conversation({
             <Hash size={17} weight="bold" />
           </span>
         )}
-        <div className="min-w-0 flex-1">
+        <div
+          className={`min-w-0 flex-1 ${isDm ? "" : "cursor-pointer"}`}
+          onClick={() => !isDm && setInfoOpen(true)}
+          role={isDm ? undefined : "button"}
+          title={isDm ? undefined : "Channel info"}
+        >
           <p className="truncate text-[15px] font-semibold text-zinc-900">{channelLabel(channel)}</p>
           <p className={`truncate text-xs ${typingIds.length ? "font-medium text-emerald-600" : "text-zinc-500"}`}>{subtitle}</p>
         </div>
@@ -477,7 +495,15 @@ function Conversation({
             <Files size={19} />
           </IconButton>
         )}
+        {!isDm && (
+          <IconButton label="Channel info" onClick={() => setInfoOpen(true)}>
+            <Users size={19} />
+          </IconButton>
+        )}
       </header>
+      {!isDm && (
+        <ChannelInfoDialog channel={channel} open={infoOpen} isAdmin={isAdminUser && canWrite} meId={meId} onClose={() => setInfoOpen(false)} onDeleted={onDeleted} />
+      )}
       <FilesDialog channelId={channel.id} open={filesOpen} onClose={() => setFilesOpen(false)} />
 
       <div
@@ -592,7 +618,7 @@ function Conversation({
                           <IconButton label="React" onClick={() => setPicker(picker === m.id ? null : m.id)} className="size-7 rounded-full sm:size-7">
                             <SmilePlus size={15} />
                           </IconButton>
-                          {mine && m.body && (
+                          {mine && m.body && !isDm && (
                             <IconButton
                               label="Edit"
                               onClick={() => {
@@ -604,7 +630,7 @@ function Conversation({
                               <PencilLine size={15} />
                             </IconButton>
                           )}
-                          {(mine || canModerate) && (
+                          {(mine || (canModerate && !isDm)) && (
                             <IconButton label="Delete" tone="danger" onClick={() => remove(m)} className="size-7 rounded-full sm:size-7">
                               <Trash2 size={15} />
                             </IconButton>
@@ -767,20 +793,51 @@ function NewDmDialog({ open, meId, onClose, onPick }: { open: boolean; meId: str
   );
 }
 
+function AlertsPrompt() {
+  const [state, setState] = useState<NotificationPermission | "unsupported">(() =>
+    alertsSupported() ? Notification.permission : "unsupported",
+  );
+  if (state !== "default") return null;
+  return (
+    <div className="mx-3 mb-3 flex items-center gap-3 rounded-xl bg-brand-50 px-3 py-2.5">
+      <Bell size={18} className="shrink-0 text-brand-700" />
+      <p className="min-w-0 flex-1 text-[13px] text-zinc-700">Get a pop-up when a message arrives</p>
+      <button
+        type="button"
+        onClick={() => Notification.requestPermission().then(setState)}
+        className="shrink-0 rounded-full bg-brand-700 px-3 py-1 text-xs font-semibold text-white hover:bg-brand-800"
+      >
+        Turn on
+      </button>
+    </div>
+  );
+}
+
 function NewChannelDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (id: string) => void }) {
   const [name, setName] = useState("");
   const [topic, setTopic] = useState("");
+  const [people, setPeople] = useState<ChatPerson[] | null>(null);
+  const [members, setMembers] = useState<string[] | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open || people) return;
+    loadPeople().then((list) => {
+      setPeople(list);
+      setMembers((m) => m ?? list.map((p) => p.id));
+    });
+  }, [open, people]);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setSaving(true);
     try {
-      const c = await api<{ id: string }>("/api/chat/channels", { method: "POST", body: { name, topic: topic || null } });
+      const c = await api<{ id: string }>("/api/chat/channels", { method: "POST", body: { name, topic: topic || null, memberIds: members ?? [] } });
       setName("");
       setTopic("");
+      setMembers(people?.map((p) => p.id) ?? null);
       onCreated(c.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create");
@@ -790,7 +847,7 @@ function NewChannelDialog({ open, onClose, onCreated }: { open: boolean; onClose
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="New channel" description="Everyone in the team can see and join channels.">
+    <Modal open={open} onClose={onClose} title="New channel" description="Only the people you add can see and post in it. You can add or remove people later.">
       <form onSubmit={create} className="space-y-4">
         <Field label="Name" hint="Lowercase, like general, sales or content-team">
           <input required value={name} onChange={(e) => setName(e.target.value.replace(/\s+/g, "-"))} maxLength={30} className={inputClass} placeholder="general" />
@@ -798,6 +855,10 @@ function NewChannelDialog({ open, onClose, onCreated }: { open: boolean; onClose
         <Field label="Topic" hint="Optional: what the channel is for">
           <input value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={200} className={inputClass} placeholder="Company-wide announcements and chat" />
         </Field>
+        <div>
+          <p className="mb-1.5 text-[13px] font-medium text-zinc-800">Members {members ? `(${members.length})` : ""}</p>
+          {!people || !members ? <Skeleton className="h-40" /> : <PeoplePicker people={people} selected={members} onChange={setMembers} />}
+        </div>
         <ErrorBox message={error} />
         <div className="flex justify-end gap-2 border-t border-zinc-100 pt-4">
           <Button type="button" variant="secondary" onClick={onClose}>

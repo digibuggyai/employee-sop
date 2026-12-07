@@ -6,6 +6,7 @@ import { Bell, BellSlash } from "@phosphor-icons/react";
 import { api, type AppNotification } from "@/lib/api";
 import { useAuth } from "./AuthProvider";
 import Modal from "./Modal";
+import { chatSocket } from "@/lib/chatSocket";
 
 type Ctx = { unread: number; openPanel: () => void };
 const NotificationsContext = createContext<Ctx>({ unread: 0, openPanel: () => {} });
@@ -35,7 +36,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
       const data = await api<{ unread: number; items: AppNotification[] }>("/api/notifications");
       setItems(data.items);
       setUnread(data.unread);
-      setPopup(data.items.filter((n) => !n.readAt).slice(0, 10));
+      setPopup(data.items.filter((n) => !n.readAt && !n.link?.startsWith("/chat")).slice(0, 10));
     } catch {}
   }, []);
 
@@ -45,7 +46,14 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     const timer = setInterval(() => document.visibilityState === "visible" && load(), 30_000);
     const onVisible = () => document.visibilityState === "visible" && load();
     document.addEventListener("visibilitychange", onVisible);
+    let offSocket = () => {};
+    chatSocket().then((s) => {
+      if (!s) return;
+      s.on("notifications:changed", load);
+      offSocket = () => s.off("notifications:changed", load);
+    });
     return () => {
+      offSocket();
       clearTimeout(first);
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
