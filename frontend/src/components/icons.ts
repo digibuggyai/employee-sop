@@ -73,6 +73,7 @@ export {
   Users,
   Wallet,
   X,
+  CaretDown,
   Bell,
   Checks,
   Microphone,

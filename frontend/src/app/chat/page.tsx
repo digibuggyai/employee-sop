@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Bell, Check, Checks, Files, Hash, MessageSquarePlus, Paperclip, PencilLine, Plus, Search, SendHorizontal, SmilePlus, Trash2, Users, X } from "@/components/icons";
+import { ArrowLeft, Bell, CaretDown, Check, Checks, Copy, Files, Hash, MessageSquarePlus, Paperclip, PencilLine, Plus, Search, SendHorizontal, Trash2, Users, X } from "@/components/icons";
 import { AttachmentView, FilesDialog, PendingList, VoiceButton, useChatUploads, type ChatAttachment, type ChatConfig } from "@/components/ChatFiles";
 import Avatar from "@/components/Avatar";
 import { useAuth } from "@/components/AuthProvider";
@@ -318,7 +318,17 @@ function Conversation({
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [editing, setEditing] = useState<Message | null>(null);
-  const [picker, setPicker] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<Message | null>(null);
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openMenu = (m: Message) => {
+    if (!canWrite || m.deletedAt) return;
+    navigator.vibrate?.(15);
+    setMenuFor(m);
+  };
+  const cancelPress = () => {
+    if (pressTimer.current) clearTimeout(pressTimer.current);
+    pressTimer.current = null;
+  };
   const [config, setConfig] = useState<ChatConfig | null>(null);
   const [filesOpen, setFilesOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -428,7 +438,6 @@ function Conversation({
   }
 
   async function react(m: Message, emoji: string) {
-    setPicker(null);
     try {
       const updated = await api<Message>(`/api/chat/messages/${m.id}/reactions`, { method: "POST", body: { emoji } });
       setMessages((prev) => prev?.map((x) => (x.id === updated.id ? updated : x)) ?? prev);
@@ -553,7 +562,21 @@ function Conversation({
                   )}
                   <div className={`flex items-end gap-1.5 ${mine ? "justify-end" : "justify-start"} ${grouped ? "mt-0.5" : "mt-2.5"}`}>
                     {!isDm && !mine && <div className="w-8 shrink-0 self-start">{!grouped && <Avatar person={m.author} size="sm" />}</div>}
-                    <div className={`group relative max-w-[82%] sm:max-w-[68%] ${counts.length ? "mb-3" : ""}`}>
+                    <div
+                      className={`group relative max-w-[82%] [-webkit-touch-callout:none] sm:max-w-[68%] ${counts.length ? "mb-3" : ""}`}
+                      onContextMenu={(e) => {
+                        if (!canWrite || m.deletedAt) return;
+                        e.preventDefault();
+                        openMenu(m);
+                      }}
+                      onTouchStart={() => {
+                        cancelPress();
+                        pressTimer.current = setTimeout(() => openMenu(m), 450);
+                      }}
+                      onTouchEnd={cancelPress}
+                      onTouchMove={cancelPress}
+                      onTouchCancel={cancelPress}
+                    >
                       <div
                         className={`relative rounded-2xl shadow-[0_1px_0.5px_rgb(0_0_0/0.08)] ${onlyMedia ? "p-1" : "px-3 py-1.5"} ${
                           mine ? "bg-[var(--bubble-mine)]" : "bg-[var(--bubble-other)]"
@@ -610,41 +633,16 @@ function Conversation({
                         </div>
                       )}
                       {canWrite && !m.deletedAt && (
-                        <div
-                          className={`absolute top-1/2 hidden -translate-y-1/2 gap-0.5 rounded-full border border-zinc-200 bg-[var(--surface-raised)] p-0.5 shadow-sm group-hover:flex focus-within:flex ${
-                            mine ? "right-full mr-1.5" : "left-full ml-1.5"
+                        <button
+                          type="button"
+                          onClick={() => openMenu(m)}
+                          aria-label="Message options"
+                          className={`absolute top-1 right-1 hidden size-6 place-items-center rounded-full text-zinc-500 group-hover:grid hover:bg-black/5 focus-visible:grid ${
+                            mine ? "bg-[var(--bubble-mine)]" : "bg-[var(--bubble-other)]"
                           }`}
                         >
-                          <IconButton label="React" onClick={() => setPicker(picker === m.id ? null : m.id)} className="size-7 rounded-full sm:size-7">
-                            <SmilePlus size={15} />
-                          </IconButton>
-                          {mine && m.body && !isDm && (
-                            <IconButton
-                              label="Edit"
-                              onClick={() => {
-                                setEditing(m);
-                                setText(m.body);
-                              }}
-                              className="size-7 rounded-full sm:size-7"
-                            >
-                              <PencilLine size={15} />
-                            </IconButton>
-                          )}
-                          {(mine || (canModerate && !isDm)) && (
-                            <IconButton label="Delete" tone="danger" onClick={() => remove(m)} className="size-7 rounded-full sm:size-7">
-                              <Trash2 size={15} />
-                            </IconButton>
-                          )}
-                        </div>
-                      )}
-                      {picker === m.id && (
-                        <div className={`absolute -top-11 z-10 flex gap-0.5 rounded-full border border-zinc-200 bg-[var(--surface-raised)] px-1.5 py-1 shadow-lg ${mine ? "right-0" : "left-0"}`}>
-                          {REACTIONS.map((e) => (
-                            <button key={e} type="button" onClick={() => react(m, e)} className="rounded-full px-1 text-xl transition hover:scale-125">
-                              {e}
-                            </button>
-                          ))}
-                        </div>
+                          <CaretDown size={14} weight="bold" />
+                        </button>
                       )}
                     </div>
                   </div>
@@ -663,6 +661,25 @@ function Conversation({
           </>
         )}
       </div>
+
+      <MessageMenu
+        message={menuFor}
+        mine={menuFor?.author.id === meId}
+        canEdit={!!menuFor && menuFor.author.id === meId && !!menuFor.body && !isDm}
+        canDelete={!!menuFor && (menuFor.author.id === meId || (canModerate && !isDm))}
+        myReactions={menuFor ? menuFor.reactions.filter((r) => r.userId === meId).map((r) => r.emoji) : []}
+        onClose={() => setMenuFor(null)}
+        onReact={(e) => menuFor && react(menuFor, e)}
+        onCopy={() => {
+          if (menuFor?.body) navigator.clipboard?.writeText(menuFor.body).then(() => toast.success("Copied"));
+        }}
+        onEdit={() => {
+          if (!menuFor) return;
+          setEditing(menuFor);
+          setText(menuFor.body);
+        }}
+        onDelete={() => menuFor && remove(menuFor)}
+      />
 
       {canWrite ? (
         <form onSubmit={send} className="chat-wallpaper px-2 pt-1 pb-2 sm:px-4 sm:pb-3">
@@ -752,6 +769,85 @@ function Conversation({
         <p className="border-t border-zinc-100 px-4 py-3 text-center text-xs text-zinc-500">Previewing: read-only</p>
       )}
     </>
+  );
+}
+
+function MessageMenu({
+  message,
+  mine,
+  canEdit,
+  canDelete,
+  myReactions,
+  onClose,
+  onReact,
+  onCopy,
+  onEdit,
+  onDelete,
+}: {
+  message: Message | null;
+  mine: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  myReactions: string[];
+  onClose: () => void;
+  onReact: (emoji: string) => void;
+  onCopy: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  useEffect(() => {
+    if (!message) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [message, onClose]);
+  if (!message) return null;
+  const run = (fn: () => void) => () => {
+    onClose();
+    fn();
+  };
+  const item = "flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] hover:bg-zinc-50 sm:py-2.5 sm:text-sm";
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 sm:items-center" onClick={onClose}>
+      <div
+        role="menu"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md overflow-hidden rounded-t-2xl bg-[var(--surface-raised)] pb-[env(safe-area-inset-bottom)] shadow-xl sm:w-72 sm:rounded-2xl sm:pb-0"
+      >
+        <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-zinc-300 sm:hidden" />
+        {message.body && <p className="line-clamp-2 border-b border-zinc-100 px-4 pt-3 pb-2.5 text-[13px] text-zinc-500">{message.body}</p>}
+        <div className="flex justify-around border-b border-zinc-100 px-2 py-2">
+          {REACTIONS.map((e) => (
+            <button
+              key={e}
+              type="button"
+              onClick={run(() => onReact(e))}
+              className={`grid size-11 place-items-center rounded-full text-2xl transition hover:scale-110 ${myReactions.includes(e) ? "bg-brand-50" : "hover:bg-zinc-100"}`}
+            >
+              {e}
+            </button>
+          ))}
+        </div>
+        {message.body && (
+          <button type="button" className={`${item} text-zinc-800`} onClick={run(onCopy)}>
+            <Copy size={18} className="text-zinc-500" /> Copy
+          </button>
+        )}
+        {canEdit && (
+          <button type="button" className={`${item} text-zinc-800`} onClick={run(onEdit)}>
+            <PencilLine size={18} className="text-zinc-500" /> Edit
+          </button>
+        )}
+        {canDelete && (
+          <button type="button" className={`${item} text-red-600`} onClick={run(onDelete)}>
+            <Trash2 size={18} /> {mine ? "Delete for everyone" : "Delete message"}
+          </button>
+        )}
+        <button type="button" className={`${item} justify-center border-t border-zinc-100 font-medium text-zinc-500 sm:hidden`} onClick={onClose}>
+          Cancel
+        </button>
+      </div>
+    </div>
   );
 }
 
