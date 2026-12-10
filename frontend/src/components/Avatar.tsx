@@ -4,6 +4,9 @@ import { useState } from "react";
 import type { Person } from "@/lib/api";
 import { photoUrl } from "@/lib/image";
 import { useOpenProfile } from "./profileContext";
+import { statusLook, usePresence } from "./Presence";
+
+const dotSizes = { xs: "size-2", sm: "size-2.5", md: "size-2.5", lg: "size-3.5", xl: "size-5 ring-[3px]" };
 
 const palettes = [
   "bg-brand-100 text-brand-800",
@@ -18,7 +21,21 @@ const sizes = { xs: "size-6 text-[10px]", sm: "size-8 text-xs", md: "size-9 text
 
 export default function Avatar({ person, size = "md", profile = true }: { person: Person; size?: keyof typeof sizes; profile?: boolean }) {
   const openProfile = useOpenProfile();
-  const shown = <Face person={person} size={size} />;
+  const { statuses } = usePresence();
+  const st = person.id ? statuses[person.id] : undefined;
+  const face = <Face person={person} size={size} />;
+  const shown =
+    st && st.status !== "offline" ? (
+      <span className="relative inline-flex h-fit shrink-0" title={st.text ? `${statusLook[st.status].label}: ${st.text}` : statusLook[st.status].label}>
+        {face}
+        <span
+          aria-label={statusLook[st.status].label}
+          className={`absolute right-0 bottom-0 rounded-full ring-2 ring-[var(--surface)] ${statusLook[st.status].dot} ${dotSizes[size]}`}
+        />
+      </span>
+    ) : (
+      face
+    );
   if (!profile || !person.id) return shown;
   const open = (e: React.SyntheticEvent) => {
     e.preventDefault();
