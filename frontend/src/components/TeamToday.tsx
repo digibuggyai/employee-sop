@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, type Person, type Place } from "@/lib/api";
 import { fmtTime } from "@/lib/format";
 import Avatar from "./Avatar";
+import { StatusName } from "./StatusPicker";
 import Card from "./Card";
 import { Skeleton } from "./ui";
 
@@ -43,6 +44,19 @@ export default function TeamToday() {
 
   return (
     <Card title="Team today" description={rows ? `${office} in office · ${wfh} from home` : undefined}>
+      <p className="-mt-1 mb-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-zinc-500">
+        {[
+          ["bg-emerald-400", "Active"],
+          ["bg-amber-400", "Idle"],
+          ["bg-red-400", "Busy"],
+          ["bg-zinc-400", "Not available"],
+        ].map(([dot, label]) => (
+          <span key={label} className="inline-flex items-center gap-1">
+            <span className={`size-2 rounded-full ${dot}`} />
+            {label}
+          </span>
+        ))}
+      </p>
       {!rows ? (
         <Skeleton className="h-32" />
       ) : (
@@ -61,7 +75,7 @@ export default function TeamToday() {
                   {people.map(({ person, status, place, checkIn, checkOut }) => (
                     <li key={person.id} className="flex w-16 flex-col items-center gap-1 text-center">
                       <Avatar person={person} size="md" />
-                      <span className="w-full truncate text-[11px] leading-tight text-zinc-700">{person.name.split(" ")[0]}</span>
+                      <StatusName id={person.id} name={person.name.split(" ")[0]} className="max-w-full truncate text-[11px] leading-tight text-zinc-700" />
                       {status === "DONE" && place && <span className="-mt-0.5 text-[10px] text-zinc-400">{place === "WFH" ? "WFH" : "Office"}</span>}
                       {status === "OFF" && <span className="-mt-0.5 text-[10px] text-zinc-400">Day off</span>}
                       {checkIn && (
