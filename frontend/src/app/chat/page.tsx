@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Bell, CaretDown, Check, Checks, Copy, Files, Hash, MessageSquarePlus, Paperclip, PencilLine, Plus, Search, SendHorizontal, Trash2, Users, X } from "@/components/icons";
+import { ArrowLeft, Bell, CaretDown, Check, Checks, Copy, TextAa, Files, Hash, MessageSquarePlus, PencilLine, Plus, Search, SendHorizontal, Trash2, Users, X } from "@/components/icons";
 import { AttachmentView, FilesDialog, PendingList, VoiceButton, useChatUploads, type ChatAttachment, type ChatConfig } from "@/components/ChatFiles";
 import Avatar from "@/components/Avatar";
 import { useAuth } from "@/components/AuthProvider";
@@ -13,6 +13,8 @@ import { api, isAdmin } from "@/lib/api";
 import { chatSocket, realtimeEnabled } from "@/lib/chatSocket";
 import { fmtTime } from "@/lib/format";
 import { usePreviewing } from "@/components/WorkNotes";
+import { EmojiButton, FormatToolbar, useMentions, type MentionPerson } from "@/components/ChatComposerTools";
+import { RichText, fromTokens, plainText, toTokens } from "@/lib/chatFormat";
 import { ChannelInfoDialog, PeoplePicker, loadPeople, type ChatPerson } from "@/components/ChatChannelAdmin";
 import { alertsSupported } from "@/components/ChatAlerts";
 
@@ -278,7 +280,7 @@ function ChannelRow({ c, meId, active, onOpen }: { c: Channel; meId: string; act
           </span>
           <span className="mt-0.5 flex items-center justify-between gap-2">
             <span className={`truncate text-[13px] ${c.unread ? "text-zinc-700" : "text-zinc-500"}`}>
-              {last ? `${who}${last.body || "Sent a file"}` : c.kind === "CHANNEL" ? (c.topic ?? "No messages yet") : "Say hello"}
+              {last ? `${who}${plainText(last.body) || "Sent a file"}` : c.kind === "CHANNEL" ? (c.topic ?? "No messages yet") : "Say hello"}
             </span>
             {c.unread > 0 && (
               <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-brand-700 px-1.5 text-[11px] font-semibold text-white tabular-nums">{c.unread > 99 ? "99+" : c.unread}</span>
@@ -333,6 +335,19 @@ function Conversation({
   const [filesOpen, setFilesOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const [showFormat, setShowFormat] = useState(false);
+  const [mentionMap, setMentionMap] = useState<Record<string, string>>({});
+  const [memberList, setMemberList] = useState<MentionPerson[]>([]);
+  const people = useMemo(() => (channel.kind === "DM" ? (channel.other ? [channel.other] : []) : memberList), [channel.kind, channel.other, memberList]);
+  const mentions = useMentions(area, text, (v) => setText(v), people, (p) => setMentionMap((m) => ({ ...m, [p.name]: p.id })));
+
+  useEffect(() => {
+    if (channel.kind === "DM") return;
+    api<MentionPerson[]>(`/api/chat/channels/${channel.id}/members`)
+      .then((list) => setMemberList(list.filter((p) => p.id !== meId)))
+      .catch(() => setMemberList([]));
+  }, [channel.id, channel.kind, meId]);
   const uploads = useChatUploads(channel.id, config);
   const scroller = useRef<HTMLDivElement>(null);
   const lastTyping = useRef(0);
@@ -413,7 +428,7 @@ function Conversation({
 
   async function send(e?: React.FormEvent) {
     e?.preventDefault();
-    const body = text.trim();
+    const body = toTokens(text.trim(), mentionMap);
     if (sending || uploads.busy) return;
     if (!body && (editing || !uploads.ready.length)) return;
     setSending(true);
@@ -430,6 +445,8 @@ function Conversation({
         onRead();
       }
       setText("");
+      setMentionMap({});
+      if (area.current) area.current.style.height = "auto";
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not send");
     } finally {
@@ -600,7 +617,11 @@ function Conversation({
                                 ))}
                               </div>
                             )}
-                            {m.body && <p className="text-[14.5px] leading-snug break-words whitespace-pre-wrap text-zinc-900">{m.body}<span className="inline-block w-16" /></p>}
+                            {m.body && (
+                              <div className="text-[14.5px] leading-snug break-words whitespace-pre-wrap text-zinc-900 [&>*:last-child]:after:inline-block [&>*:last-child]:after:w-16 [&>*:last-child]:after:content-['']">
+                                <RichText body={m.body} meId={meId} />
+                              </div>
+                            )}
                           </>
                         )}
                         <span
@@ -671,12 +692,14 @@ function Conversation({
         onClose={() => setMenuFor(null)}
         onReact={(e) => menuFor && react(menuFor, e)}
         onCopy={() => {
-          if (menuFor?.body) navigator.clipboard?.writeText(menuFor.body).then(() => toast.success("Copied"));
+          if (menuFor?.body) navigator.clipboard?.writeText(plainText(menuFor.body)).then(() => toast.success("Copied"));
         }}
         onEdit={() => {
           if (!menuFor) return;
           setEditing(menuFor);
-          setText(menuFor.body);
+          const { text: t, map } = fromTokens(menuFor.body);
+          setText(t);
+          setMentionMap(map);
         }}
         onDelete={() => menuFor && remove(menuFor)}
       />
@@ -687,7 +710,7 @@ function Conversation({
             <div className="mb-1.5 flex items-center justify-between gap-2 rounded-xl border-l-4 border-amber-500 bg-[var(--surface)] px-3 py-1.5 shadow-sm">
               <span className="min-w-0">
                 <span className="block text-xs font-semibold text-amber-700">Editing message</span>
-                <span className="block truncate text-xs text-zinc-500">{editing.body}</span>
+                <span className="block truncate text-xs text-zinc-500">{plainText(editing.body)}</span>
               </span>
               <IconButton
                 label="Cancel editing"
@@ -707,49 +730,93 @@ function Conversation({
             </div>
           )}
           <div className="flex items-end gap-1.5 sm:gap-2">
-            <div className="flex min-h-11 flex-1 items-end rounded-3xl bg-[var(--surface)] py-0.5 pr-1.5 pl-1 shadow-sm ring-1 ring-zinc-200/70">
-              {config?.uploads && !editing && (
-                <>
-                  <input
-                    ref={fileInput}
-                    type="file"
-                    multiple
-                    hidden
-                    accept={config.types.join(",")}
-                    onChange={(e) => {
-                      Array.from(e.target.files ?? []).forEach((f) => uploads.add(f, f.name));
-                      e.target.value = "";
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => fileInput.current?.click()}
-                    aria-label="Attach files"
-                    title="Attach photos, videos or files"
-                    className="grid size-10 shrink-0 place-items-center rounded-full text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900"
-                  >
-                    <Paperclip size={20} />
-                  </button>
-                </>
-              )}
+            <div className="relative min-w-0 flex-1 rounded-2xl bg-[var(--surface)] shadow-sm ring-1 ring-zinc-200/70 focus-within:ring-brand-600/40">
+              {mentions.popup}
+              {showFormat && <FormatToolbar area={area} value={text} onChange={setText} />}
               <textarea
+                ref={area}
                 rows={1}
                 value={text}
                 onChange={(e) => {
                   onType(e.target.value);
+                  mentions.update(e.target.value, e.target.selectionStart);
                   e.target.style.height = "auto";
-                  e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`;
+                  e.target.style.height = `${Math.min(e.target.scrollHeight, 200)}px`;
                 }}
                 onKeyDown={(e) => {
+                  if (mentions.onKeyDown(e)) return;
                   if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
                     send();
                   }
                 }}
-                placeholder="Type a message"
+                onClick={(e) => mentions.update(e.currentTarget.value, e.currentTarget.selectionStart)}
+                placeholder={editing ? "Edit your message" : `Message ${channelLabel(channel)}`}
                 maxLength={4000}
-                className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2 py-2.5 text-base leading-snug text-ink outline-none placeholder:text-zinc-400 sm:text-[14.5px]"
+                className="block max-h-52 min-h-11 w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-base leading-snug text-ink outline-none placeholder:text-zinc-400 sm:text-[14.5px]"
               />
+              <div className="flex items-center gap-0.5 px-1.5 pb-1.5">
+                {config?.uploads && !editing && (
+                  <>
+                    <input
+                      ref={fileInput}
+                      type="file"
+                      multiple
+                      hidden
+                      accept={config.types.join(",")}
+                      onChange={(e) => {
+                        Array.from(e.target.files ?? []).forEach((f) => uploads.add(f, f.name));
+                        e.target.value = "";
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileInput.current?.click()}
+                      aria-label="Attach files"
+                      title="Attach photos, videos or files"
+                      className="grid size-9 place-items-center rounded-full bg-zinc-100 text-zinc-600 transition hover:bg-zinc-200 hover:text-zinc-900"
+                    >
+                      <Plus size={18} weight="bold" />
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setShowFormat(!showFormat)}
+                  aria-label="Formatting"
+                  title="Show formatting"
+                  className={`grid size-9 place-items-center rounded-full transition ${showFormat ? "bg-brand-50 text-brand-700" : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"}`}
+                >
+                  <TextAa size={19} />
+                </button>
+                <EmojiButton area={area} value={text} onChange={setText} />
+                {people.length > 0 && (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      const a = area.current;
+                      const pos = a?.selectionStart ?? text.length;
+                      const before = text.slice(0, pos);
+                      const insert = before && !/\s$/.test(before) ? " @" : "@";
+                      const next = before + insert + text.slice(pos);
+                      setText(next);
+                      requestAnimationFrame(() => {
+                        a?.focus();
+                        a?.setSelectionRange(pos + insert.length, pos + insert.length);
+                        mentions.update(next, pos + insert.length);
+                      });
+                    }}
+                    aria-label="Mention someone"
+                    title="Mention someone"
+                    className="grid size-9 place-items-center rounded-full text-[17px] font-semibold text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900"
+                  >
+                    @
+                  </button>
+                )}
+                <span className="ml-auto hidden text-[11px] text-zinc-400 sm:block">Shift + Enter for a new line</span>
+              </div>
             </div>
             {config?.uploads && !editing && !text.trim() && !uploads.ready.length && !uploads.busy ? (
               <VoiceButton onDone={(blob, name, ms) => uploads.add(blob, name, ms)} />
@@ -815,7 +882,7 @@ function MessageMenu({
         className="w-full max-w-md overflow-hidden rounded-t-2xl bg-[var(--surface-raised)] pb-[env(safe-area-inset-bottom)] shadow-xl sm:w-72 sm:rounded-2xl sm:pb-0"
       >
         <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-zinc-300 sm:hidden" />
-        {message.body && <p className="line-clamp-2 border-b border-zinc-100 px-4 pt-3 pb-2.5 text-[13px] text-zinc-500">{message.body}</p>}
+        {message.body && <p className="line-clamp-2 border-b border-zinc-100 px-4 pt-3 pb-2.5 text-[13px] text-zinc-500">{plainText(message.body)}</p>}
         <div className="flex justify-around border-b border-zinc-100 px-2 py-2">
           {REACTIONS.map((e) => (
             <button

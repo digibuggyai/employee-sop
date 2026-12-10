@@ -19,6 +19,7 @@ const messageInclude = {
 } as const;
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const MENTION = /@\[([^\]\n]{1,80})\]\(([a-z0-9]{8,40})\)/g;
 const FILE_TYPES = [
   "image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif",
   "video/mp4", "video/quicktime", "video/webm",
@@ -334,8 +335,15 @@ router.post("/channels/:id/messages", async (req, res) => {
   const members = await audience(channelId);
   emitTo(members, "message:new", message);
   res.status(201).json(message);
-  const preview = body || (attachmentIds.length === 1 ? "Sent a file" : `Sent ${attachmentIds.length} files`);
-  void notifyChat(members.filter((id) => id !== me), channel, req.user!.name, preview.slice(0, 160));
+  const plain = body.replace(MENTION, "@$1").replace(/(\*\*|__|~~|```|`)/g, "");
+  const preview = plain || (attachmentIds.length === 1 ? "Sent a file" : `Sent ${attachmentIds.length} files`);
+  const mentioned = [...new Set([...body.matchAll(MENTION)].map((m) => m[2]))].filter((id) => id !== me && members.includes(id));
+  if (mentioned.length) {
+    const where = channel.kind === "DM" ? "a message" : `#${channel.name}`;
+    await notify(mentioned, { title: `${req.user!.name} mentioned you in ${where}`, body: preview.slice(0, 300), link: `/chat?c=${channelId}` });
+    emitTo(mentioned, "notifications:changed", {});
+  }
+  void notifyChat(members.filter((id) => id !== me && !mentioned.includes(id)), channel, req.user!.name, preview.slice(0, 160));
 });
 
 async function broadcastUpdate(messageId: string) {
