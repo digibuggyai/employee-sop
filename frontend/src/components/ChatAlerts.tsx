@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { chatSocket } from "@/lib/chatSocket";
 import { useAuth } from "./AuthProvider";
+import { usePresence } from "./Presence";
 
 type Incoming = { channelId: string; body: string; author: { id: string; name: string }; attachments?: unknown[] };
 
@@ -13,9 +14,11 @@ export default function ChatAlerts() {
   const { user } = useAuth();
   const router = useRouter();
   const me = user?.id;
+  const { statuses } = usePresence();
+  const busy = !!me && statuses[me]?.status === "busy";
 
   useEffect(() => {
-    if (!me || !alertsSupported()) return;
+    if (!me || busy || !alertsSupported()) return;
     let off = () => {};
     chatSocket().then((s) => {
       if (!s) return;
@@ -39,7 +42,7 @@ export default function ChatAlerts() {
       off = () => s.off("message:new", onNew);
     });
     return () => off();
-  }, [me, router]);
+  }, [me, busy, router]);
 
   return null;
 }

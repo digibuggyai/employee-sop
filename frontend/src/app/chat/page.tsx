@@ -13,6 +13,8 @@ import { api, isAdmin } from "@/lib/api";
 import { chatSocket, realtimeEnabled } from "@/lib/chatSocket";
 import { fmtTime } from "@/lib/format";
 import { usePreviewing } from "@/components/WorkNotes";
+import { StatusDialog, StatusPill } from "@/components/StatusPicker";
+import { statusLine, usePresence } from "@/components/Presence";
 import { EmojiButton, FormatToolbar, useMentions, type MentionPerson } from "@/components/ChatComposerTools";
 import { RichText, fromTokens, plainText, toTokens } from "@/lib/chatFormat";
 import { ChannelInfoDialog, PeoplePicker, loadPeople, type ChatPerson } from "@/components/ChatChannelAdmin";
@@ -72,6 +74,7 @@ export default function ChatPage() {
   const [newDm, setNewDm] = useState(false);
   const [newChannel, setNewChannel] = useState(false);
   const [filter, setFilter] = useState("");
+  const [statusOpen, setStatusOpen] = useState(false);
   const [typing, setTyping] = useState<Record<string, string[]>>({});
 
   const loadChannels = useCallback(() => {
@@ -146,7 +149,10 @@ export default function ChatPage() {
     <div className="-mx-4 -mt-4 flex h-[calc(100dvh-12rem)] overflow-hidden border-zinc-200 sm:mx-0 sm:mt-0 sm:rounded-lg sm:border md:h-[calc(100dvh-8rem)]">
       <aside className={`glass w-full shrink-0 flex-col border-0 border-r md:flex md:w-72 ${activeId ? "hidden" : "flex"}`}>
         <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
-          <h1 className="text-xl font-semibold tracking-tight text-zinc-900">Chats</h1>
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold tracking-tight text-zinc-900">Chats</h1>
+            {!previewing && <StatusPill onClick={() => setStatusOpen(true)} className="mt-1.5" />}
+          </div>
           <div className="flex gap-1">
             {isAdmin(user) && !previewing && (
               <IconButton label="New channel" onClick={() => setNewChannel(true)}>
@@ -226,6 +232,7 @@ export default function ChatPage() {
         )}
       </section>
 
+      <StatusDialog open={statusOpen} onClose={() => setStatusOpen(false)} />
       <NewDmDialog open={newDm} meId={user?.id ?? ""} onClose={() => setNewDm(false)} onPick={openDm} />
       <NewChannelDialog
         open={newChannel}
@@ -485,13 +492,15 @@ function Conversation({
   const typingLabel = typingIds.length ? (typingIds.length === 1 ? "Someone is typing…" : `${typingIds.length} people are typing…`) : "";
 
   const isDm = channel.kind === "DM";
+  const { statuses } = usePresence();
+  const otherStatus = isDm && channel.other ? statusLine(statuses[channel.other.id]) : "";
   const readAt = channel.otherReadAt ? Date.parse(channel.otherReadAt) : 0;
   const subtitle = typingIds.length
     ? isDm
       ? "typing…"
       : typingLabel
     : isDm
-      ? (channel.other?.designation ?? "Direct message")
+      ? otherStatus || (channel.other?.designation ?? "Direct message")
       : (channel.topic ?? `${channel.memberCount} member${channel.memberCount === 1 ? "" : "s"}`);
 
   return (

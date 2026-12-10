@@ -62,6 +62,10 @@ model User {
   dayRequests         DayRequest[]        @relation("DayRequestOwner")
   reviewedDayRequests DayRequest[]        @relation("DayRequestReviewer")
   lastSeenAt          DateTime?
+  idle                Boolean             @default(false)
+  presence            String?
+  presenceText        String?
+  presenceUntil       DateTime?
   onlineUntil         DateTime?
   reimbursements      Reimbursement[]     @relation("ReimbursementOwner")
   reviewedClaims      Reimbursement[]     @relation("ReimbursementReviewer")

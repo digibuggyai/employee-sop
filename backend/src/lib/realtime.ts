@@ -23,6 +23,10 @@ export async function removeFromChannels(userId: string) {
   return rows.length;
 }
 
+export function emitAll(event: string, payload: unknown) {
+  io?.emit(event, payload);
+}
+
 export function emitTo(userIds: string[], event: string, payload: unknown) {
   if (!io || !userIds.length) return;
   io.to(userIds.map((id) => `user:${id}`)).emit(event, payload);
