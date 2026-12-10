@@ -13,6 +13,16 @@ export async function channelMemberIds(channelId: string) {
   return rows.map((r) => r.userId);
 }
 
+export async function removeFromChannels(userId: string) {
+  const rows = await prisma.channelMember.findMany({ where: { userId, channel: { kind: "CHANNEL" } }, select: { channelId: true } });
+  if (!rows.length) return 0;
+  const channelIds = rows.map((r) => r.channelId);
+  await prisma.channelMember.deleteMany({ where: { userId, channelId: { in: channelIds } } });
+  const others = await prisma.channelMember.findMany({ where: { channelId: { in: channelIds } }, select: { userId: true } });
+  emitTo([...new Set([userId, ...others.map((o) => o.userId)])], "channels:changed", {});
+  return rows.length;
+}
+
 export function emitTo(userIds: string[], event: string, payload: unknown) {
   if (!io || !userIds.length) return;
   io.to(userIds.map((id) => `user:${id}`)).emit(event, payload);

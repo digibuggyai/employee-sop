@@ -6,6 +6,7 @@ import { parseTimings } from "../lib/policy.js";
 import { hashPassword, requireAdmin, requireAuth } from "../lib/auth.js";
 import { sendMail } from "../lib/mailer.js";
 import { passwordResetEmail, welcomeEmail } from "../lib/emails.js";
+import { removeFromChannels } from "../lib/realtime.js";
 
 const router = Router();
 
@@ -119,6 +120,7 @@ router.patch("/:id", async (req, res) => {
       ...(password && { passwordHash: await hashPassword(password), mustChangePassword: true }),
     },
   });
+  if (target.active && changes.active === false) await removeFromChannels(id);
 
   const mail =
     password && notify ? await sendMail({ to: user.email, ...passwordResetEmail(user.name, user.email, password) }) : null;
