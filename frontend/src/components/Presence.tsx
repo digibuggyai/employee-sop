@@ -76,14 +76,16 @@ export function PresenceProvider({ children }: { children: React.ReactNode }) {
     let lastActive = Date.now();
     let sentIdle = false;
     const beat = () => {
-      if (document.visibilityState !== "visible") return;
-      sentIdle = Date.now() - lastActive > IDLE_AFTER_MS;
+      sentIdle = document.visibilityState !== "visible" || Date.now() - lastActive > IDLE_AFTER_MS;
       api("/api/presence", { method: "POST", body: { idle: sentIdle } })
         .then(() => admin && loadPeople())
         .catch(() => {});
     };
     const away = () => navigator.sendBeacon?.("/api/presence/away");
-    const onVisibility = () => (document.visibilityState === "visible" ? beat() : away());
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") lastActive = Date.now();
+      beat();
+    };
     const onActivity = () => {
       lastActive = Date.now();
       if (sentIdle) beat();
