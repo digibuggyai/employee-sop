@@ -13,6 +13,7 @@ import { LiveStatusBadge } from "@/components/Badges";
 import Card from "@/components/Card";
 import PageHeader from "@/components/PageHeader";
 import { lastSeenText, usePresence } from "@/components/Presence";
+import { StatusName } from "@/components/StatusPicker";
 import { Button, inputBase } from "@/components/form";
 import { EmptyState, Skeleton, table } from "@/components/ui";
 import { api, type LiveStatus, type OverviewMark, type OverviewRow } from "@/lib/api";
@@ -117,7 +118,7 @@ export default function AdminOverviewPage() {
               <li key={r.user.id} className="flex items-center gap-3 px-4 py-3">
                 <Avatar person={r.user} size="sm" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-zinc-900">{r.user.name}</p>
+                  <p className="truncate text-sm font-medium text-zinc-900"><StatusName id={r.user.id} name={r.user.name} /></p>
                   <p className="truncate text-xs text-zinc-500 tabular-nums">
                     {r.checkIn
                       ? `${fmtTime(r.checkIn)}${r.checkOut ? ` – ${fmtTime(r.checkOut)}` : ""} · ${r.place === "WFH" ? "WFH" : "In-office"}`
@@ -157,7 +158,7 @@ export default function AdminOverviewPage() {
                       <div className="flex items-center gap-3">
                         <Avatar person={r.user} size="sm" />
                         <div className="min-w-0">
-                          <p className="font-medium text-zinc-900">{r.user.name}</p>
+                          <p className="font-medium text-zinc-900"><StatusName id={r.user.id} name={r.user.name} /></p>
                           <p className="truncate text-xs text-zinc-500">{r.user.designation ?? r.user.team ?? ""}</p>
                           <Marks marks={r.marks} name={r.user.name} date={date} onChanged={() => setVersion((v) => v + 1)} />
                         </div>
@@ -287,9 +288,9 @@ function OnlineNow() {
       {online.length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {online.map((p) => (
-            <li key={p.id} className="flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 py-1 pr-3 pl-1">
+            <li key={p.id} className="flex items-center gap-2">
               <Avatar person={p} size="sm" />
-              <span className="text-[13px] font-medium text-zinc-900">{p.name}</span>
+              <StatusName id={p.id} name={p.name} className="text-[13px] font-medium" />
             </li>
           ))}
         </ul>

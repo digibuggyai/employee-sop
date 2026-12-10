@@ -136,3 +136,43 @@ export function StatusPill({ onClick, className = "" }: { onClick: () => void; c
     </button>
   );
 }
+
+const nameTones: Record<string, string> = {
+  available: "bg-emerald-100 text-emerald-900 ring-emerald-300/60",
+  idle: "bg-amber-100 text-amber-900 ring-amber-300/60",
+  busy: "bg-red-100 text-red-900 ring-red-300/60",
+  away: "bg-zinc-200 text-zinc-800 ring-zinc-300/60",
+};
+
+export function StatusName({ id, name, className = "" }: { id: string; name: string; className?: string }) {
+  const { statuses } = usePresence();
+  const st = statuses[id];
+  const tone = st && st.status !== "offline" ? nameTones[st.status] : "";
+  if (!tone) return <span className={className}>{name}</span>;
+  return (
+    <span
+      className={`rounded-md px-1.5 py-0.5 ring-1 ${tone} ${className}`}
+      title={st!.text ? `${statusLook[st!.status].label}: ${st!.text}` : statusLook[st!.status].label}
+    >
+      {name}
+    </span>
+  );
+}
+
+export function StatusNavButton({ onClick }: { onClick: () => void }) {
+  const mine = useMyStatus();
+  const kind = mine?.status && mine.status !== "offline" ? mine.status : "available";
+  const label = mine?.text ? `${statusLook[kind].label} · ${mine.text}` : statusLook[kind].label;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={`Your status: ${label}. Click to change`}
+      aria-label={`Your status: ${label}`}
+      className="inline-flex h-9 max-w-52 items-center gap-2 rounded-full border border-zinc-200 px-2.5 text-[13px] font-medium text-zinc-700 transition hover:bg-zinc-50 max-md:size-9 max-md:justify-center max-md:px-0"
+    >
+      <span className={`size-2.5 shrink-0 rounded-full ${statusLook[kind].dot}`} />
+      <span className="truncate max-md:hidden">{label}</span>
+    </button>
+  );
+}

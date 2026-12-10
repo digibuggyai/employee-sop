@@ -7,6 +7,7 @@ import Card from "@/components/Card";
 import DayEditDialog from "@/components/DayEditDialog";
 import MarkDayDialog from "@/components/MarkDay";
 import MonthSheet from "@/components/MonthSheet";
+import { StatusName } from "@/components/StatusPicker";
 import { deducted } from "@/lib/workdays";
 import MonthSwitcher from "@/components/MonthSwitcher";
 import PageHeader from "@/components/PageHeader";
@@ -136,7 +137,7 @@ export default function AdminAttendancePage() {
                   <Avatar person={r.user} size="sm" />
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 truncate text-sm font-medium text-zinc-900">
-                      {r.user.name}
+                      <StatusName id={r.user.id} name={r.user.name} />
                       {r.user.leftOn && <Badge>Left {fmtDate(r.user.leftOn, false)}</Badge>}
                     </p>
                     <p className="text-xs text-zinc-500 tabular-nums">
@@ -168,7 +169,7 @@ export default function AdminAttendancePage() {
                     <td className={table.td}>
                       <div className="flex items-center gap-3">
                         <Avatar person={r.user} size="sm" />
-                        <span className="font-medium text-zinc-900">{r.user.name}</span>
+                        <StatusName id={r.user.id} name={r.user.name} className="font-medium text-zinc-900" />
                         {r.user.leftOn && <Badge>Left {fmtDate(r.user.leftOn, false)}</Badge>}
                       </div>
                     </td>

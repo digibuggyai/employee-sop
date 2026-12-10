@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { StatusDialog, StatusPill } from "./StatusPicker";
+import { StatusDialog, StatusNavButton } from "./StatusPicker";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -25,6 +25,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const { user, loading, logout } = useAuth();
   const { counts, refresh } = usePending();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
   const isPublic = publicPaths.includes(pathname);
   const inAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
 
@@ -126,6 +127,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
         <div className="flex shrink-0 items-center gap-1.5">
+          <StatusNavButton onClick={() => setStatusOpen(true)} />
           {isAdmin ? <AreaSwitch inAdmin={inAdmin} pending={totalPending} compact /> : <ThemeToggle />}
           <NotificationBell />
           <Link href="/profile" aria-label="Profile">
@@ -134,9 +136,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
+      <StatusDialog open={statusOpen} onClose={() => setStatusOpen(false)} />
       <ViewAsBanner />
       <main className="pb-28 md:pb-0 md:pl-60">
         <div className="sticky top-0 z-10 hidden h-14 items-center justify-end gap-2 glass-bar border-b px-8 md:flex">
+          <StatusNavButton onClick={() => setStatusOpen(true)} />
           <ThemeToggle />
           <NotificationBell />
           <ProfileMenu user={user} active={pathname === "/profile"} onLogout={logout} />
@@ -296,7 +300,6 @@ function ProfileMenu({ user, active, onLogout }: { user: User; active: boolean; 
     };
   }, [open]);
 
-  const [statusOpen, setStatusOpen] = useState(false);
   const base = "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium";
   const item = `${base} text-zinc-700 hover:bg-zinc-100`;
   return (
@@ -320,15 +323,6 @@ function ProfileMenu({ user, active, onLogout }: { user: User; active: boolean; 
               <p className="truncate text-xs text-zinc-500">{user.email}</p>
             </div>
           </div>
-          <div className="px-2.5 pb-1.5">
-            <StatusPill
-              className="w-full"
-              onClick={() => {
-                setOpen(false);
-                setStatusOpen(true);
-              }}
-            />
-          </div>
           <div className="my-1 border-t border-zinc-100" />
           <Link href="/profile" role="menuitem" onClick={() => setOpen(false)} className={item}>
             <UserCircle size={17} className="text-zinc-500" /> My profile
@@ -349,7 +343,6 @@ function ProfileMenu({ user, active, onLogout }: { user: User; active: boolean; 
           </button>
         </div>
       )}
-      <StatusDialog open={statusOpen} onClose={() => setStatusOpen(false)} />
     </div>
   );
 }
