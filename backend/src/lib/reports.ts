@@ -297,6 +297,7 @@ export async function monthReports(userIds: string[], month: string) {
           }
           continue;
         }
+        if (d.halfDay) continue;
         const flexible = d.place === "WFH";
         const late = minuteOf(d.checkIn) - shift.start;
         const strictLate = typeOn(person, d.date) === "FULL_TIME" && d.date >= SHORT_LEAVE_RULE_FROM;
@@ -327,6 +328,13 @@ export async function monthReports(userIds: string[], month: string) {
           d.shortMin = counted;
           d.halfDay = "OVER_2H";
           summary.halfDays++;
+          if (d.lateMin) summary.lateDays--;
+          if (d.lateCounts) summary.lateCounted--;
+          delete d.lateMin;
+          delete d.lateAfter;
+          delete d.lateCounts;
+          delete d.earlyMin;
+          delete d.earlyBefore;
           continue;
         }
         if (counted > 0) d.shortMin = counted;
