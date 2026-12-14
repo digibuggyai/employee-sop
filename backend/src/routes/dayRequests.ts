@@ -5,7 +5,7 @@ import { requireAdmin, requireAuth } from "../lib/auth.js";
 import { toDbDate, todayString } from "../lib/dates.js";
 import { isOffDay } from "../lib/reports.js";
 import { firstName, notify, notifyAdmins } from "../lib/notify.js";
-import { REPORT_MIN_CHARS } from "../lib/policy.js";
+import { reportProblem } from "../lib/policy.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -67,7 +67,8 @@ router.post("/", async (req, res) => {
 
   let editingReport = false;
   if (kind === "WFH_REPORT") {
-    if (reason.length < REPORT_MIN_CHARS) return res.status(400).json({ error: "Write what you got done that day" });
+    const problem = reportProblem(reason);
+    if (problem) return res.status(400).json({ error: problem });
     const day = await prisma.attendance.findUnique({ where: { userId_date: { userId: me.id, date: toDbDate(date) } } });
     if (!day) return res.status(400).json({ error: "You didn't work that day" });
     editingReport = !!day.report?.trim();

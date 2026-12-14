@@ -38,8 +38,23 @@ export const worksSaturdays = (who: WorkType, date: string) => {
   return (type === "FULL_TIME" || extra) && date >= SIX_DAY_WEEK_FROM;
 };
 
-export const PLAN_MIN_CHARS = 10;
-export const REPORT_MIN_CHARS = 20;
+export const PLAN_MIN_WORDS = 50;
+export const PLAN_MIN_POINTS = 2;
+export const REPORT_MIN_WORDS = 80;
+
+export const pointCount = (text: string) => text.split("\n").filter((l) => /^\s*([-•*]|\d+[.)])\s+\S/.test(l)).length;
+
+export function planProblem(text: string) {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  if (pointCount(text) < PLAN_MIN_POINTS) return `Write your plan as points (start each line with "-" or "1."), at least ${PLAN_MIN_POINTS} points`;
+  if (words < PLAN_MIN_WORDS) return `Your plan needs at least ${PLAN_MIN_WORDS} words (now ${words})`;
+  return null;
+}
+
+export function reportProblem(text: string) {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  return words < REPORT_MIN_WORDS ? `Your work report needs at least ${REPORT_MIN_WORDS} words (now ${words})` : null;
+}
 
 export const noTimingRules = (employmentType: string | null | undefined) => employmentType === "PART_TIME";
 

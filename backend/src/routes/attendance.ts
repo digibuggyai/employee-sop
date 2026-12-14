@@ -8,7 +8,7 @@ import { syncMakeUps } from "../lib/makeups.js";
 import { payFigures } from "../lib/payroll.js";
 import { checkDayChange, dayChangeSchema, toDayChange } from "../lib/attendanceEdit.js";
 import { notifyAdmins } from "../lib/notify.js";
-import { PLAN_MIN_CHARS, REPORT_MIN_CHARS, isIntern, noTimingRules } from "../lib/policy.js";
+import { isIntern, noTimingRules, planProblem, reportProblem } from "../lib/policy.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -54,8 +54,9 @@ router.post("/check-in", async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: "Choose In-office or WFH" });
   const { plan } = parsed.data;
   const place = noTimingRules(req.user!.employmentType) ? "WFH" : parsed.data.place;
-  if (needsPlan(req.user!, place) && (plan ?? "").length < PLAN_MIN_CHARS) {
-    return res.status(400).json({ error: "Write today's to-do plan before you start (WFH policy)" });
+  if (needsPlan(req.user!, place)) {
+    const problem = planProblem(plan ?? "");
+    if (problem) return res.status(400).json({ error: problem });
   }
 
   if (isSunday(todayString())) return res.status(400).json({ error: "Sunday is off. Check-in is closed today." });
@@ -109,8 +110,9 @@ router.post("/check-out", async (req, res) => {
   const day = await findToday(req.user!.id);
   if (!day) return res.status(400).json({ error: "Check in first" });
   if (day.checkOut) return res.status(400).json({ error: "You've already checked out" });
-  if (needsReport(req.user!, day.place) && report.length < REPORT_MIN_CHARS) {
-    return res.status(400).json({ error: "Write your work report before checking out (WFH policy)" });
+  if (needsReport(req.user!, day.place)) {
+    const problem = reportProblem(report);
+    if (problem) return res.status(400).json({ error: problem });
   }
 
   const now = new Date();

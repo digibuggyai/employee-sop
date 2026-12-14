@@ -102,7 +102,7 @@ export default function LeaveCalendarPage() {
       const counts = Object.fromEntries(order.map((k) => [k, count(k)])) as Record<Kind, number>;
       const madeUpOf = (k: Kind) => mine.filter((e) => e.kind === k && e.madeUp).length;
       const leavesOff = counts.LEAVE - madeUpOf("LEAVE") + counts.EMERGENCY - madeUpOf("EMERGENCY");
-      return {
+      return{
         user: p,
         counts,
         madeUpBy: { LEAVE: madeUpOf("LEAVE"), EMERGENCY: madeUpOf("EMERGENCY") } as Partial<Record<Kind, number>>,

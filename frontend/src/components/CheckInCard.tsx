@@ -9,6 +9,7 @@ import { useAuth } from "./AuthProvider";
 import { useConfirm } from "./Feedback";
 import DayEditDialog from "./DayEditDialog";
 import Modal from "./Modal";
+import { Meter, PLAN_MIN_POINTS, PLAN_MIN_WORDS, REPORT_MIN_WORDS, continueList, planReady, reportReady } from "@/lib/wfhRules";
 import { Button, ErrorBox, Field, IconButton, Segmented, inputClass } from "./form";
 import { Badge, Skeleton, type Tone } from "./ui";
 
@@ -174,14 +175,17 @@ export default function CheckInCard({ onChange }: { onChange?: () => void }) {
         )}
 
         {loaded && state === "out" && needsNotes && !sunday && (
-          <Field label="Today's plan" hint="Required for WFH: your to-do list before you start.">
+          <Field label="Today's plan" hint={`Required for WFH: your to-do list as points, at least ${PLAN_MIN_WORDS} words. Press Enter for the next point.`}>
             <textarea
-              rows={3}
+              rows={5}
               value={plan}
+              onFocus={() => !plan && setPlan("1. ")}
               onChange={(e) => setPlan(e.target.value)}
+              onKeyDown={(e) => continueList(e, setPlan)}
               className={inputClass}
-              placeholder="1. Finish the product reel  2. Reply to client mails  3. ..."
+              placeholder={"1. Finish the product reel for Instagram\n2. Reply to client mails about the quotation\n3. ..."}
             />
+            <Meter text={plan} minWords={PLAN_MIN_WORDS} minPoints={PLAN_MIN_POINTS} />
           </Field>
         )}
 
@@ -213,7 +217,7 @@ export default function CheckInCard({ onChange }: { onChange?: () => void }) {
           <div className="flex flex-wrap gap-2">
             {loaded && state === "out" && sunday && <p className="text-[13px] text-zinc-500">Enjoy your Sunday.</p>}
             {loaded && state === "out" && !sunday && (
-              <Button loading={busy} onClick={() => act("check-in", { place: partTime ? "WFH" : place, ...(needsNotes && { plan }) })}>
+              <Button loading={busy} disabled={needsNotes && !planReady(plan)} onClick={() => act("check-in", { place: partTime ? "WFH" : place, ...(needsNotes && { plan }) })}>
                 <LogIn size={16} /> Check in
               </Button>
             )}
@@ -295,23 +299,24 @@ function WorkReportDialog({
         }}
         className="space-y-4"
       >
-        <Field label="What did you get done today?">
+        <Field label="What did you get done today?" hint={`At least ${REPORT_MIN_WORDS} words. Points work well here too.`}>
           <textarea
             required
-            minLength={20}
-            rows={5}
+            rows={7}
             value={report}
             onChange={(e) => setReport(e.target.value)}
+            onKeyDown={(e) => continueList(e, setReport)}
             className={inputClass}
             placeholder="Tasks finished, progress on ongoing work, anything blocked"
           />
+          <Meter text={report} minWords={REPORT_MIN_WORDS} />
         </Field>
         <ErrorBox message={error} />
         <div className="flex justify-end gap-2 border-t border-zinc-100 pt-4">
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" loading={busy}>
+          <Button type="submit" loading={busy} disabled={!reportReady(report)}>
             {halfDay ? "Send and leave (half day)" : "Send and check out"}
           </Button>
         </div>

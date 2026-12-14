@@ -9,6 +9,7 @@ import ExtraWorkDialog from "@/components/ExtraWorkDialog";
 import { Plus } from "@/components/icons";
 import { useConfirm, useToast } from "@/components/Feedback";
 import MonthSheet from "@/components/MonthSheet";
+import { Meter, REPORT_MIN_WORDS, continueList, reportReady } from "@/lib/wfhRules";
 import { usePreviewing } from "@/components/WorkNotes";
 import MonthSwitcher from "@/components/MonthSwitcher";
 import PageHeader from "@/components/PageHeader";
@@ -182,23 +183,24 @@ function MissingReportForm({ day, onClose, onSaved }: { day: DayRow; onClose: ()
 
   return (
     <form onSubmit={send} className="space-y-4">
-      <Field label="What did you get done that day?">
+      <Field label="What did you get done that day?" hint={`At least ${REPORT_MIN_WORDS} words.`}>
         <textarea
           required
-          minLength={20}
-          rows={5}
+          rows={7}
           value={report}
           onChange={(e) => setReport(e.target.value)}
+          onKeyDown={(e) => continueList(e, setReport)}
           className={inputClass}
           placeholder="Tasks finished, progress on ongoing work, anything blocked"
         />
+        <Meter text={report} minWords={REPORT_MIN_WORDS} />
       </Field>
       <ErrorBox message={error} />
       <div className="flex justify-end gap-2 border-t border-zinc-100 pt-4">
         <Button type="button" variant="secondary" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" loading={loading}>
+        <Button type="submit" loading={loading} disabled={!reportReady(report)}>
           Send report
         </Button>
       </div>
