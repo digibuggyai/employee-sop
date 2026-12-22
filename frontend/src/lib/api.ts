@@ -152,6 +152,7 @@ export type MonthSummary = {
   lateDays: number;
   lateCounted: number;
   unpaidLeaves: number;
+  halfDaysPaid: number;
   emergencyCount: number;
   emergencyPenalty: number;
   leaveBalance: number | null;
@@ -276,6 +277,7 @@ export type PayrollRow = {
   halfDays: number;
   paidLeaves: number;
   unpaidLeaves: number;
+  halfDaysPaid: number;
   pendingLeaves: number;
   madeUpLeaves: number;
   leaveBalance: number | null;

@@ -266,7 +266,9 @@ export default function MonthSheet({
                 : "All made up"
               : summary.leavesPending
                 ? `${summary.leavesPending} pending`
-                : "None taken") + (summary.leaveBalance !== null ? ` · ${summary.leaveBalance} left` : "")
+                : "None taken") +
+            (summary.halfDaysPaid ? ` · ${summary.halfDaysPaid} used by half days` : "") +
+            (summary.leaveBalance !== null ? ` · ${summary.leaveBalance} left` : "")
           }
         />
         <Stat

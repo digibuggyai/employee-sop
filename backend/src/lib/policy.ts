@@ -6,6 +6,7 @@ export const LATES_PER_ABSENCE = 3;
 export const LEAVE_PER_MONTH = 1.5;
 export const FREE_EMERGENCY_PER_MONTH = 1;
 export const LEAVE_POLICY_START = "2026-10";
+export const LEAVE_CARRY_FROM = "2026-12";
 
 export const AUTO_CHECKOUT_AT = "23:00";
 export const AUTO_CHECKOUT_AFTER = "20:00";

@@ -17,8 +17,9 @@ export function payFigures(person: Exclude<WorkType, string | null | undefined>,
   const emergencyLeaves = leavesTaken.filter((d) => d.leave?.emergency).length;
   const pendingLeaves = passed.filter((d) => d.status === "LEAVE_PENDING").length;
   const unpaidLeaves = round2(summary.unpaidLeaves);
-  const paidLeaves = round2(leavesNotMadeUp + summary.absent - unpaidLeaves);
-  const halfDayCut = summary.halfDays * 0.5;
+  const halfDaysPaid = round2(summary.halfDaysPaid);
+  const paidLeaves = round2(leavesNotMadeUp + summary.absent - unpaidLeaves + halfDaysPaid);
+  const halfDayCut = summary.halfDays * 0.5 - halfDaysPaid;
   const workedOn = working.filter((d) => (d.status === "PRESENT" || d.status === "WORKING") && !d.noReport);
   const workedDays = round2(workedOn.length - workedOn.filter((d) => d.halfDay).length * 0.5);
   const employed = working.filter((d) => d.status !== "NOT_JOINED" && d.status !== "LEFT");
@@ -64,6 +65,7 @@ export function payFigures(person: Exclude<WorkType, string | null | undefined>,
     leavesTaken: leavesTaken.length,
     emergencyLeaves,
     paidLeaves,
+    halfDaysPaid,
     unpaidLeaves,
     pendingLeaves,
     madeUpLeaves: summary.leavesCompensated,

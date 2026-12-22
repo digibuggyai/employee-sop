@@ -32,7 +32,7 @@ export const notices: Notice[] = [
     id: "leave-policy",
     category: "Leave",
     title: "Leave policy",
-    body: "Full-time employees get 1.5 leaves every month. Unused leave rolls over to the next month.",
+    body: "Full-time employees get 1.5 paid leaves every month. Leaves, absents and half-day leaves (½ each) are paid from this balance first, and only what goes beyond it is deducted. Unused leave rolls over to the next month.",
     audience: ["FULL_TIME"],
     highlight: { value: "1.5", label: "Leaves a month (full-time)" },
     link: { href: "/leave", label: "See your balance" },

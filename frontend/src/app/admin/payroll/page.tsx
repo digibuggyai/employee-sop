@@ -24,7 +24,8 @@ function cuts(r: PayrollRow): string[] {
   return [
     r.emergencyPenalty && `${days(r.emergencyPenalty)} emergency penalty (${r.emergencyCount} emergency incl. absents, 1 allowed)`,
     r.latePenaltyDays && `${days(r.latePenaltyDays)} from lates`,
-    r.halfDays && `${r.halfDays} half day${r.halfDays === 1 ? "" : "s"} (−${r.halfDays * 0.5})`,
+    r.halfDays * 0.5 - r.halfDaysPaid > 0 &&
+      `${r.halfDays} half day${r.halfDays === 1 ? "" : "s"} (−${r.halfDays * 0.5 - r.halfDaysPaid}${r.halfDaysPaid ? `, ${r.halfDaysPaid} paid from leave` : ""})`,
     r.unpaidLeaves && `${days(r.unpaidLeaves)} unpaid leave${r.absent ? ` (incl. ${r.absent} absent)` : ""}`,
     r.pendingLeaves && `${days(r.pendingLeaves)} leave pending`,
     r.notEmployed && `${days(r.notEmployed)} before joining or after leaving`,

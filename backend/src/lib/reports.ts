@@ -2,7 +2,7 @@ import { prisma } from "./prisma.js";
 import { TIMEZONE, toDbDate, todayString } from "./dates.js";
 import { holidayList, holidayOn } from "./holidays.js";
 import {
-  FREE_SHORT_LEAVES, GRACE_MIN, LATES_PER_ABSENCE, LEAVE_PER_MONTH, LEAVE_POLICY_START, SHORT_LEAVE_MAX_MIN, parseTimings,
+  FREE_SHORT_LEAVES, GRACE_MIN, LATES_PER_ABSENCE, LEAVE_CARRY_FROM, LEAVE_PER_MONTH, LEAVE_POLICY_START, SHORT_LEAVE_MAX_MIN, parseTimings,
   worksSaturdays, typeOn, noTimingRules, type WorkType, SHORT_LEAVE_RULE_FROM, LATE_SHORT_LEAVE_MIN, EARLY_SHORT_LEAVE_MIN, WFH_REPORT_FROM, FORGOT_CHECKOUT_NOTE,
   INTERN_DAY_MIN, INTERN_HOURS_RULE_FROM, isIntern, FREE_EMERGENCY_PER_MONTH,
 } from "./policy.js";
@@ -96,6 +96,7 @@ export type MonthSummary = {
   lateDays: number;
   lateCounted: number;
   unpaidLeaves: number;
+  halfDaysPaid: number;
   emergencyCount: number;
   emergencyPenalty: number;
   leaveBalance: number | null;
@@ -111,11 +112,17 @@ const monthsBetween = (a: string, b: string) => {
   return (by - ay) * 12 + (bm - am);
 };
 
+const previousMonth = (month: string) => {
+  const [y, m] = month.split("-").map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+};
+
 export type WeekRow = { from: string; to: string; workedMs: number };
+type MonthReports = Map<string, { days: DayRow[]; summary: MonthSummary; weeks: WeekRow[] }>;
 export const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 export const mondayOf = (date: string) => addDays(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
 
-export async function monthReports(userIds: string[], month: string) {
+export async function monthReports(userIds: string[], month: string): Promise<MonthReports> {
   const dates = daysOfMonth(month);
   const range = { gte: toDbDate(dates[0]), lte: toDbDate(dates.at(-1)!) };
   const firstMonday = mondayOf(dates[0]);
@@ -130,7 +137,15 @@ export async function monthReports(userIds: string[], month: string) {
   });
   const personOf = new Map(people.map((p) => [p.id, p]));
 
-  const [rows, leaves, pendingChanges, leavesUsed, dayRequests] = await Promise.all([
+  const startOf = (p: (typeof people)[number]) =>
+    p.joinedOn?.toISOString().slice(0, 10) ?? p.createdAt.toLocaleDateString("en-CA", { timeZone: TIMEZONE });
+  const leaveFrom = (p: (typeof people)[number]) =>
+    [startOf(p).slice(0, 7), LEAVE_POLICY_START, p.fullTimeFrom?.toISOString().slice(0, 7) ?? ""].sort().at(-1)!;
+  const prev = previousMonth(month);
+  const carryIds =
+    month >= LEAVE_CARRY_FROM ? people.filter((p) => typeOn(p, dates.at(-1)!) === "FULL_TIME" && prev >= leaveFrom(p)).map((p) => p.id) : [];
+
+  const [rows, leaves, pendingChanges, carried, leavesUsed, dayRequests] = await Promise.all([
     prisma.attendance.findMany({
       where: { userId: { in: userIds }, date: { gte: toDbDate(firstMonday), lte: toDbDate(lastSunday) } },
       include: { breaks: true, notes: { orderBy: { createdAt: "asc" }, select: { text: true, author: { select: { name: true } } } } },
@@ -142,15 +157,18 @@ export async function monthReports(userIds: string[], month: string) {
       where: { userId: { in: userIds }, status: "PENDING", date: range },
       select: { id: true, userId: true, date: true },
     }),
-    prisma.leave.findMany({
-      where: {
-        userId: { in: userIds },
-        status: "APPROVED",
-        compensatedOn: null,
-        date: { gte: toDbDate(`${LEAVE_POLICY_START}-01`), lte: toDbDate(dates.at(-1)!) },
-      },
-      select: { userId: true, date: true },
-    }),
+    carryIds.length ? monthReports(carryIds, prev) : Promise.resolve(new Map() as MonthReports),
+    month < LEAVE_CARRY_FROM
+      ? prisma.leave.findMany({
+          where: {
+            userId: { in: userIds },
+            status: "APPROVED",
+            compensatedOn: null,
+            date: { gte: toDbDate(`${LEAVE_POLICY_START}-01`), lte: toDbDate(dates.at(-1)!) },
+          },
+          select: { userId: true, date: true },
+        })
+      : Promise.resolve([]),
     prisma.dayRequest.findMany({
       where: { userId: { in: userIds }, status: { not: "REJECTED" }, date: range },
       select: { userId: true, date: true, kind: true, status: true, time: true },
@@ -159,7 +177,7 @@ export async function monthReports(userIds: string[], month: string) {
 
   const today = todayString();
   const holidayByDate = new Map(holidayList().map((h) => [h.date, h.name]));
-  const reports = new Map<string, { days: DayRow[]; summary: MonthSummary; weeks: WeekRow[] }>();
+  const reports: MonthReports = new Map();
 
   for (const userId of userIds) {
     const person = personOf.get(userId);
@@ -178,7 +196,7 @@ export async function monthReports(userIds: string[], month: string) {
     const summary: MonthSummary = {
       present: 0, inOffice: 0, wfh: 0, wfhAllowance: person?.wfhAllowance ?? 0, halfDays: 0,
       leaves: 0, leavesCompensated: 0, leavesPending: 0, absent: 0, workedMs: 0, avgMs: 0, daysWorked: 0,
-      weeklyHours: person?.weeklyHours ?? null, shortLeaves: 0, latePenaltyDays: 0, lateDays: 0, lateCounted: 0, unpaidLeaves: 0, emergencyCount: 0, emergencyPenalty: 0, leaveBalance: null, extraMs: 0, hoursTargetMin: 0, hoursCovered: false,
+      weeklyHours: person?.weeklyHours ?? null, shortLeaves: 0, latePenaltyDays: 0, lateDays: 0, lateCounted: 0, unpaidLeaves: 0, halfDaysPaid: 0, emergencyCount: 0, emergencyPenalty: 0, leaveBalance: null, extraMs: 0, hoursTargetMin: 0, hoursCovered: false,
       remote: person?.employmentType === "REMOTE_INTERN",
     };
 
@@ -364,17 +382,27 @@ export async function monthReports(userIds: string[], month: string) {
     summary.latePenaltyDays =
       Math.floor(Math.max(0, summary.shortLeaves - FREE_SHORT_LEAVES) / LATES_PER_ABSENCE) + Math.floor(summary.lateCounted / LATES_PER_ABSENCE);
 
-    if (person && typeOn(person, dates.at(-1)!) === "FULL_TIME") {
-      const from = [start.slice(0, 7), LEAVE_POLICY_START, person.fullTimeFrom?.toISOString().slice(0, 7) ?? ""].sort().at(-1)!;
-      const months = month < from ? 0 : monthsBetween(from, month) + 1;
-      const used = leavesUsed.filter((l) => l.userId === userId && dayKey(l.date) >= `${from}-01`).length;
-      summary.leaveBalance = person.leaveOpening + months * LEAVE_PER_MONTH - used;
-      summary.leaveBalance -= summary.absent;
-    }
     const leavesCut = days.filter((d) => d.status === "LEAVE" && !d.leave?.compensatedOn && d.date <= today);
     const leaveDaysCut = leavesCut.length + summary.absent;
-    summary.unpaidLeaves =
-      summary.leaveBalance === null ? leaveDaysCut : Math.min(leaveDaysCut, Math.max(0, -summary.leaveBalance));
+    const carryRules = month >= LEAVE_CARRY_FROM;
+    const halfDayLeaves = carryRules ? days.filter((d) => d.halfDay === "MARKED" && d.date <= today).length * 0.5 : 0;
+    let balanceToday: number | null = null;
+    if (person && typeOn(person, dates.at(-1)!) === "FULL_TIME") {
+      const from = leaveFrom(person);
+      if (carryRules) {
+        const opening = month > from ? Math.max(0, carried.get(userId)?.summary.leaveBalance ?? 0) : person.leaveOpening;
+        const taken = myLeaves.filter((l) => l.status === "APPROVED" && !l.compensatedOn && dayKey(l.date).startsWith(month));
+        balanceToday = opening + (month >= from ? LEAVE_PER_MONTH : 0) - taken.filter((l) => dayKey(l.date) <= today).length - summary.absent - halfDayLeaves;
+        summary.leaveBalance = balanceToday - taken.filter((l) => dayKey(l.date) > today).length;
+      } else {
+        const months = month < from ? 0 : monthsBetween(from, month) + 1;
+        const used = leavesUsed.filter((l) => l.userId === userId && dayKey(l.date) >= `${from}-01`).length;
+        summary.leaveBalance = balanceToday = person.leaveOpening + months * LEAVE_PER_MONTH - used - summary.absent;
+      }
+    }
+    const overBalance = balanceToday === null ? Infinity : Math.max(0, -balanceToday);
+    summary.unpaidLeaves = Math.min(leaveDaysCut, overBalance);
+    summary.halfDaysPaid = summary.leaveBalance === null ? 0 : halfDayLeaves - Math.min(halfDayLeaves, overBalance - summary.unpaidLeaves);
     summary.emergencyCount = leavesCut.filter((d) => d.leave?.emergency).length + summary.absent;
     summary.emergencyPenalty = Math.max(0, summary.emergencyCount - FREE_EMERGENCY_PER_MONTH);
 
