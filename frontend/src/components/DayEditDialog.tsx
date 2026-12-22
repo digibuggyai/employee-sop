@@ -161,14 +161,16 @@ function DayForm({
       <Field label="Note" hint="Optional, e.g. 'Client visit'">
         <input value={form.note} onChange={set("note")} maxLength={300} className={inputClass} />
       </Field>
-      <div className="space-y-3">
-        <Field label="Plan" hint="What was planned for the day">
-          <textarea rows={4} value={form.plan} onChange={set("plan")} maxLength={5000} className={inputClass} placeholder="1. ...  2. ..." />
-        </Field>
-        <Field label="Report" hint="What got done">
-          <textarea rows={4} value={form.report} onChange={set("report")} maxLength={5000} className={inputClass} placeholder="Tasks finished, progress, blockers" />
-        </Field>
-      </div>
+      {form.place === "WFH" && (
+        <div className="space-y-3">
+          <Field label="Plan" hint="What was planned for the day">
+            <textarea rows={4} value={form.plan} onChange={set("plan")} maxLength={5000} className={inputClass} placeholder="1. ...  2. ..." />
+          </Field>
+          <Field label="Report" hint="What got done">
+            <textarea rows={4} value={form.report} onChange={set("report")} maxLength={5000} className={inputClass} placeholder="Tasks finished, progress, blockers" />
+          </Field>
+        </div>
+      )}
       <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 p-3">
         <input
           type="checkbox"

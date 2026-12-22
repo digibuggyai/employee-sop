@@ -62,6 +62,17 @@ export default function CheckInCard({ onChange }: { onChange?: () => void }) {
       .then(setDay)
       .catch((err) => setError(err.message))
       .finally(() => setLoaded(true));
+    const refresh = () =>
+      document.visibilityState === "visible" &&
+      api<Attendance | null>("/api/attendance/today")
+        .then(setDay)
+        .catch(() => {});
+    document.addEventListener("visibilitychange", refresh);
+    const timer = setInterval(refresh, 5 * 60_000);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      clearInterval(timer);
+    };
   }, []);
 
   async function act(path: string, body?: unknown) {
@@ -73,6 +84,15 @@ export default function CheckInCard({ onChange }: { onChange?: () => void }) {
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
+      const fresh = await api<Attendance | null>("/api/attendance/today").catch(() => undefined);
+      if (fresh !== undefined) {
+        setDay(fresh);
+        if (fresh?.checkOut) {
+          setReportFor(null);
+          setError("You were already checked out automatically. Use the pencil to fix the time or add your report.");
+          onChange?.();
+        }
+      }
       return false;
     } finally {
       setBusy(false);
