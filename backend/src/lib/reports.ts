@@ -2,7 +2,7 @@ import { prisma } from "./prisma.js";
 import { TIMEZONE, toDbDate, todayString } from "./dates.js";
 import { holidayList, holidayOn } from "./holidays.js";
 import {
-  FREE_SHORT_LEAVES, GRACE_MIN, LATES_PER_ABSENCE, LEAVE_MONTHLY_FROM, LEAVE_PER_MONTH, LEAVE_POLICY_START, SHORT_LEAVE_MAX_MIN, parseTimings,
+  FREE_SHORT_LEAVES, GRACE_MIN, LATES_PER_ABSENCE, LEAVE_MONTHLY_FROM, LEAVE_PER_MONTH, EARLY_CLOSE, LEAVE_POLICY_START, SHORT_LEAVE_MAX_MIN, parseTimings,
   worksSaturdays, typeOn, noTimingRules, type WorkType, SHORT_LEAVE_RULE_FROM, LATE_SHORT_LEAVE_MIN, EARLY_SHORT_LEAVE_MIN, WFH_REPORT_FROM, FORGOT_CHECKOUT_NOTE,
   INTERN_DAY_MIN, INTERN_HOURS_RULE_FROM, isIntern, FREE_EMERGENCY_PER_MONTH,
 } from "./policy.js";
@@ -320,14 +320,16 @@ export async function monthReports(userIds: string[], month: string): Promise<Mo
           }
         }
         if (!d.checkOut) continue;
-        const early = shift.end - minuteOf(d.checkOut);
+        const closedAt = EARLY_CLOSE[d.date];
+        const dayEnd = closedAt === undefined ? shift.end : Math.min(shift.end, closedAt);
+        const early = dayEnd - minuteOf(d.checkOut);
         if (!flexible && early > GRACE_MIN) {
           d.earlyMin = early - GRACE_MIN;
-          d.earlyBefore = shift.end - GRACE_MIN;
+          d.earlyBefore = dayEnd - GRACE_MIN;
         }
         if (d.halfDay) continue;
 
-        const short = shiftLength - (minuteOf(d.checkOut) - minuteOf(d.checkIn));
+        const short = dayEnd - shift.start - (minuteOf(d.checkOut) - minuteOf(d.checkIn));
         if (-short >= GRACE_MIN && !internHours(d.date)) {
           d.extraMin = -short;
           summary.extraMs += -short * 60000;

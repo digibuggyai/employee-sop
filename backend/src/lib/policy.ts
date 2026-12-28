@@ -8,6 +8,8 @@ export const FREE_EMERGENCY_PER_MONTH = 1;
 export const LEAVE_POLICY_START = "2026-10";
 export const LEAVE_MONTHLY_FROM = "2026-12";
 
+export const EARLY_CLOSE: Record<string, number> = { "2026-12-25": 18 * 60 };
+
 export const AUTO_CHECKOUT_AT = "23:00";
 export const AUTO_CHECKOUT_AFTER = "20:00";
 export const AUTO_CHECKOUT_TIME = "18:00";
