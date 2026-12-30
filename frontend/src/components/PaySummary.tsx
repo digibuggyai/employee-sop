@@ -50,6 +50,7 @@ export type LedgerRow = {
 
 const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const cell = (n: number, tone = "text-zinc-900") => (n ? <span className={`font-medium tabular-nums ${tone}`}>{num(n)}</span> : <span className="text-zinc-300">—</span>);
+const otherPaid = (r: { halfDays: number; wfhHalfDays: number; halfDaysPaid: number }) => Math.min((r.halfDays - r.wfhHalfDays) / 2, r.halfDaysPaid);
 
 export default function PaySummary({ rows, title }: { rows: LedgerRow[]; title: string }) {
   const showPay = rows.some((r) => r.payPercent !== undefined);
@@ -178,8 +179,8 @@ export default function PaySummary({ rows, title }: { rows: LedgerRow[]; title: 
                               r.emergencyPenalty && `${r.emergencyPenalty} emergency penalty`,
                               r.latePenaltyDays && `${r.latePenaltyDays} lates`,
                               r.unpaidLeaves && `${num(r.unpaidLeaves)} unpaid${r.absent ? ` (incl. ${r.absent} absent)` : ""}`,
-                              (r.halfDays - r.wfhHalfDays) / 2 - r.halfDaysPaid > 0 && `${num((r.halfDays - r.wfhHalfDays) / 2 - r.halfDaysPaid)} half days`,
-                              r.wfhHalfDays && `${num(r.wfhHalfDays / 2)} WFH over limit`,
+                              (r.halfDays - r.wfhHalfDays) / 2 - otherPaid(r) > 0 && `${num((r.halfDays - r.wfhHalfDays) / 2 - otherPaid(r))} half days`,
+                              r.wfhHalfDays / 2 - (r.halfDaysPaid - otherPaid(r)) > 0 && `${num(r.wfhHalfDays / 2 - (r.halfDaysPaid - otherPaid(r)))} WFH over limit`,
                               r.pendingLeaves && `${r.pendingLeaves} pending`,
                               r.notEmployed && `${r.notEmployed} not joined`,
                             ]

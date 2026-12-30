@@ -39,8 +39,10 @@ export function deductionLines(summary: MonthSummary, days: DayRow[]) {
   const plain = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
   const wfhOver = days.filter((d) => d.halfDay === "EXTRA_WFH").length;
   const otherHalves = summary.halfDays - wfhOver;
-  const halfPaid = summary.halfDaysPaid ?? 0;
+  const halfPaid = Math.min(otherHalves * 0.5, summary.halfDaysPaid ?? 0);
   const halfCut = otherHalves * 0.5 - halfPaid;
+  const wfhPaid = (summary.halfDaysPaid ?? 0) - halfPaid;
+  const wfhCut = wfhOver * 0.5 - wfhPaid;
   const today = todayIST();
   const leavesCut = days.filter((d) => d.status === "LEAVE" && !d.leave?.compensatedOn && d.date <= today);
   const emergency = leavesCut.filter((d) => d.leave?.emergency).length;
@@ -54,7 +56,7 @@ export function deductionLines(summary: MonthSummary, days: DayRow[]) {
     summary.latePenaltyDays > 0 &&
       `−${summary.latePenaltyDays} lates (${summary.lateCounted || summary.shortLeaves} ${summary.lateCounted ? "late days" : "short leaves"}, 3 = 1 day)`,
     halfCut > 0 && `−${plain(halfCut)} half days (${otherHalves} × ½${halfPaid ? `, ${plain(halfPaid)} paid from leave balance` : ""})`,
-    wfhOver > 0 && `−${plain(wfhOver * 0.5)} WFH over limit (${wfhOver} × ½)`,
+    wfhCut > 0 && `−${plain(wfhCut)} WFH over limit (${wfhOver} × ½${wfhPaid ? `, ${plain(wfhPaid)} paid from leave balance` : ""})`,
     summary.unpaidLeaves > 0 &&
       `−${plain(summary.unpaidLeaves)} unpaid leave (${leaveParts}${paid ? `, ${plain(paid)} paid from balance` : ""})`,
     summary.emergencyPenalty > 0 &&

@@ -375,10 +375,20 @@ export async function monthReports(userIds: string[], month: string): Promise<Mo
     summary.latePenaltyDays =
       Math.floor(Math.max(0, summary.shortLeaves - FREE_SHORT_LEAVES) / LATES_PER_ABSENCE) + Math.floor(summary.lateCounted / LATES_PER_ABSENCE);
 
+    const monthlyRules = month >= LEAVE_MONTHLY_FROM;
+    if (monthlyRules && typeOn(person, dates.at(-1)!) === "FULL_TIME") summary.wfhAllowance = 0;
+    days
+      .filter((d) => d.place === "WFH" && !summary.remote && !noTimingRules(person?.employmentType) && !d.extraDay && !d.noReport)
+      .slice(summary.wfhAllowance)
+      .forEach((d) => {
+        if (d.halfDay || d.wfhFullDay) return;
+        d.halfDay = "EXTRA_WFH";
+        summary.halfDays++;
+      });
+
     const leavesCut = days.filter((d) => d.status === "LEAVE" && !d.leave?.compensatedOn && d.date <= today);
     const leaveDaysCut = leavesCut.length + summary.absent;
-    const monthlyRules = month >= LEAVE_MONTHLY_FROM;
-    const halfDayLeaves = monthlyRules ? days.filter((d) => d.halfDay === "MARKED" && d.date <= today).length * 0.5 : 0;
+    const halfDayLeaves = monthlyRules ? days.filter((d) => (d.halfDay === "MARKED" || d.halfDay === "EXTRA_WFH") && d.date <= today).length * 0.5 : 0;
     let balanceToday: number | null = null;
     if (person && typeOn(person, dates.at(-1)!) === "FULL_TIME") {
       const from = leaveFrom(person);
@@ -398,14 +408,6 @@ export async function monthReports(userIds: string[], month: string): Promise<Mo
     summary.emergencyCount = leavesCut.filter((d) => d.leave?.emergency).length + summary.absent;
     summary.emergencyPenalty = Math.max(0, summary.emergencyCount - FREE_EMERGENCY_PER_MONTH);
 
-    days
-      .filter((d) => d.place === "WFH" && !summary.remote && !noTimingRules(person?.employmentType) && !d.extraDay && !d.noReport)
-      .slice(summary.wfhAllowance)
-      .forEach((d) => {
-        if (d.halfDay || d.wfhFullDay) return;
-        d.halfDay = "EXTRA_WFH";
-        summary.halfDays++;
-      });
     summary.daysWorked = summary.present - summary.halfDays / 2;
 
     const lastDate = dates.at(-1)!;
